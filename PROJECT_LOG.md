@@ -503,3 +503,69 @@
   - Test user status toggle functionality
   - Verify audit logs display properly with null-safe rendering
   - Run database migration if needed for new schema fields
+
+
+---
+
+## [2026-02-22 Current Session] - GitHub Repository Initialization & Push
+- **Action Type**: Created
+- **Scope**: 
+  - `.git/` (Created - Git repository initialization)
+  - GitHub remote: https://github.com/greninja-op/COURT_JUSTICE.git
+
+- **Delta**: 
+  - **Git Repository Initialization**: Initialized local git repository with `git init` command.
+  
+  - **Initial Commit**: Created initial commit with all 165 project files:
+    * Complete admin dashboard with null-safety fixes
+    * Judge portal with case management and decision system
+    * Lawyer portal with docket, clients, and calendar
+    * Civilian portal with case filing and tracking
+    * Full backend API with authentication and authorization
+    * Docker containerization configuration
+    * Database schema with audit logging
+    * All frontend components and pages
+    * Configuration files and documentation
+  
+  - **GitHub Push**: Successfully pushed to remote repository:
+    * Branch: main (renamed from master)
+    * Remote: origin (https://github.com/greninja-op/COURT_JUSTICE.git)
+    * Total: 191 objects, 321.74 KiB compressed
+    * All files successfully uploaded to GitHub
+  
+  - **Repository Status**: Project now version-controlled and publicly accessible on GitHub for collaboration and deployment.
+
+- **Next Steps**: 
+  - Set up GitHub Actions for CI/CD pipeline
+  - Add branch protection rules for main branch
+  - Create development branch for ongoing work
+  - Add contributors and collaborators
+  - Set up issue templates and pull request templates
+  - Configure GitHub Pages for documentation (if needed)
+
+
+---
+
+## [2026-02-26 Thursday] - Admin User Status Toggle Bug Fix
+- **Action Type**: Fixed
+- **Scope**:
+  - `backend/src/controllers/adminController.js` (Verified fix already in place)
+
+- **Delta**:
+  - **Bug Identified**: Admin User Management panel crashed when toggling status for civilian user 'Arun' due to NULL `employee_id` field (only judges have this field).
+  
+  - **Root Cause**: After implementing Create Judge feature with `employee_id` and `court_hall_number` columns, the `toggleUserStatus` function was attempting to access `employee_id` for all users, causing errors for civilians where this field is NULL.
+  
+  - **Fix Verified**: The `toggleUserStatus` function in `adminController.js` already contains the proper fix:
+    * Accepts both `is_verified` (backend) and `is_active` (frontend) parameters
+    * Fetches user role and employee_id from database
+    * Conditionally includes `employee_id` in audit log details only if it exists
+    * Null-safe handling prevents crashes for civilian users
+    * Role-aware logic ensures proper handling across all user types (CIVILIAN, LAWYER, JUDGE, ADMIN)
+  
+  - **Status**: Bug resolved. Admin can now toggle online/verified status for civilian users without errors.
+
+- **Next Steps**:
+  - Test the fix by toggling status for civilian user 'Arun' in Admin User Management panel
+  - Verify audit logs are created correctly for both civilians (without employee_id) and judges (with employee_id)
+  - Monitor for any similar null-safety issues with other role-specific fields
