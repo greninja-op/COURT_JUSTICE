@@ -1,380 +1,173 @@
 import { useState } from 'react'
 import {
-  Box, Typography, Paper, Grid, TextField, Button, Divider,
-  FormControl, InputLabel, Select, MenuItem, Switch, FormControlLabel,
-  Alert, Tabs, Tab
+  Box, Typography, Grid, TextField, Switch, Snackbar, Alert
 } from '@mui/material'
-import {
-  Save as SaveIcon,
-  Security as SecurityIcon,
-  Notifications as NotificationsIcon,
-  Storage as StorageIcon,
-  Email as EmailIcon
-} from '@mui/icons-material'
+import { Security, Notifications, Storage, Email, Save } from '@mui/icons-material'
+import { C, G, FF, MONO, GlassCard, SectionHeader } from './adminTheme'
 
-function TabPanel({ children, value, index }) {
-  return (
-    <div hidden={value !== index}>
-      {value === index && <Box sx={{ pt: 3 }}>{children}</Box>}
-    </div>
-  )
+const inputSx = {
+  '& .MuiOutlinedInput-root': {
+    fontFamily: FF, fontSize: '0.82rem', color: C.text, borderRadius: '12px', bgcolor: C.surface,
+    '& fieldset': { borderColor: C.glassB }, '&:hover fieldset': { borderColor: `${C.p2}50` },
+    '&.Mui-focused fieldset': { borderColor: C.p2 },
+  },
+  '& .MuiInputLabel-root': { fontFamily: FF, fontSize: '0.78rem', color: C.text3 },
+  '& .MuiInputLabel-root.Mui-focused': { color: C.p2 },
 }
+const switchSx = { '& .MuiSwitch-switchBase.Mui-checked': { color: C.p2 }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: C.p2 } }
+
+const TABS = [
+  { label: 'Security', icon: <Security sx={{ fontSize: 14 }} /> },
+  { label: 'Notifications', icon: <Notifications sx={{ fontSize: 14 }} /> },
+  { label: 'Storage', icon: <Storage sx={{ fontSize: 14 }} /> },
+  { label: 'Email', icon: <Email sx={{ fontSize: 14 }} /> },
+]
 
 export default function Settings() {
-  const [activeTab, setActiveTab] = useState(0)
-  const [success, setSuccess] = useState('')
-  const [error, setError] = useState('')
+  const [tab, setTab] = useState(0)
+  const [toast, setToast] = useState({ open: false, msg: '', sev: 'success' })
 
-  const [securitySettings, setSecuritySettings] = useState({
-    jwt_expiry_days: 30,
-    password_min_length: 8,
-    require_2fa: false,
-    session_timeout_minutes: 60,
-    max_login_attempts: 5,
-    lockout_duration_minutes: 30
-  })
+  const [sec, setSec] = useState({ jwt_expiry_days: 30, password_min_length: 8, require_2fa: false, session_timeout_minutes: 60, max_login_attempts: 5, lockout_duration_minutes: 30 })
+  const [notif, setNotif] = useState({ email_notifications: true, sms_notifications: false, push_notifications: true, notify_case_updates: true, notify_hearing_reminders: true, notify_judgment_published: true, reminder_hours_before: 24 })
+  const [store, setStore] = useState({ max_file_size_mb: 10, allowed_file_types: 'pdf,doc,docx,jpg,png', storage_provider: 'minio', auto_backup: true, backup_frequency_days: 7, retention_period_years: 10 })
+  const [email, setEmail] = useState({ smtp_host: 'smtp.gmail.com', smtp_port: 587, smtp_user: 'noreply@court.gov', smtp_password: '', from_email: 'noreply@court.gov', from_name: 'LexiNode' })
 
-  const [notificationSettings, setNotificationSettings] = useState({
-    email_notifications: true,
-    sms_notifications: false,
-    push_notifications: true,
-    notify_case_updates: true,
-    notify_hearing_reminders: true,
-    notify_judgment_published: true,
-    reminder_hours_before: 24
-  })
+  const handleSave = () => setToast({ open: true, msg: 'Settings saved', sev: 'success' })
 
-  const [storageSettings, setStorageSettings] = useState({
-    max_file_size_mb: 10,
-    allowed_file_types: 'pdf,doc,docx,jpg,png',
-    storage_provider: 'minio',
-    auto_backup: true,
-    backup_frequency_days: 7,
-    retention_period_years: 10
-  })
-
-  const [emailSettings, setEmailSettings] = useState({
-    smtp_host: 'smtp.gmail.com',
-    smtp_port: 587,
-    smtp_user: 'noreply@court.gov',
-    smtp_password: '',
-    from_email: 'noreply@court.gov',
-    from_name: 'Court Justice System'
-  })
-
-  const handleSave = () => {
-    setSuccess('Settings saved successfully!')
-    setTimeout(() => setSuccess(''), 3000)
-  }
+  const ToggleRow = ({ label, checked, onChange }) => (
+    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', p: 1.5, borderRadius: '12px', bgcolor: C.surface, mb: 1 }}>
+      <Typography sx={{ fontFamily: FF, fontSize: '0.78rem', color: C.text2 }}>{label}</Typography>
+      <Switch checked={checked} onChange={(_, v) => onChange(v)} sx={switchSx} />
+    </Box>
+  )
 
   return (
     <Box>
-      <Typography variant="h4" gutterBottom>
-        System Settings
-      </Typography>
-      <Typography variant="body2" color="text.secondary" gutterBottom sx={{ mb: 3 }}>
-        Configure system-wide settings and preferences
-      </Typography>
-
-      {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
-      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-
-      <Paper elevation={2}>
-        <Tabs value={activeTab} onChange={(e, v) => setActiveTab(v)} sx={{ borderBottom: 1, borderColor: 'divider' }}>
-          <Tab icon={<SecurityIcon />} label="Security" />
-          <Tab icon={<NotificationsIcon />} label="Notifications" />
-          <Tab icon={<StorageIcon />} label="Storage" />
-          <Tab icon={<EmailIcon />} label="Email" />
-        </Tabs>
-
-        {/* Security Settings */}
-        <TabPanel value={activeTab} index={0}>
-          <Box sx={{ p: 3 }}>
-            <Grid container spacing={3}>
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="JWT Token Expiry (days)"
-                  type="number"
-                  value={securitySettings.jwt_expiry_days}
-                  onChange={(e) => setSecuritySettings({ ...securitySettings, jwt_expiry_days: parseInt(e.target.value) })}
-                />
-              </Grid>
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="Minimum Password Length"
-                  type="number"
-                  value={securitySettings.password_min_length}
-                  onChange={(e) => setSecuritySettings({ ...securitySettings, password_min_length: parseInt(e.target.value) })}
-                />
-              </Grid>
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="Session Timeout (minutes)"
-                  type="number"
-                  value={securitySettings.session_timeout_minutes}
-                  onChange={(e) => setSecuritySettings({ ...securitySettings, session_timeout_minutes: parseInt(e.target.value) })}
-                />
-              </Grid>
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="Max Login Attempts"
-                  type="number"
-                  value={securitySettings.max_login_attempts}
-                  onChange={(e) => setSecuritySettings({ ...securitySettings, max_login_attempts: parseInt(e.target.value) })}
-                />
-              </Grid>
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="Account Lockout Duration (minutes)"
-                  type="number"
-                  value={securitySettings.lockout_duration_minutes}
-                  onChange={(e) => setSecuritySettings({ ...securitySettings, lockout_duration_minutes: parseInt(e.target.value) })}
-                />
-              </Grid>
-              <Grid item xs={12}>
-                <FormControlLabel
-                  control={
-                    <Switch
-                      checked={securitySettings.require_2fa}
-                      onChange={(e) => setSecuritySettings({ ...securitySettings, require_2fa: e.target.checked })}
-                    />
-                  }
-                  label="Require Two-Factor Authentication"
-                />
-              </Grid>
-            </Grid>
-          </Box>
-        </TabPanel>
-
-        {/* Notification Settings */}
-        <TabPanel value={activeTab} index={1}>
-          <Box sx={{ p: 3 }}>
-            <Grid container spacing={3}>
-              <Grid item xs={12}>
-                <Typography variant="subtitle1" gutterBottom>
-                  Notification Channels
-                </Typography>
-                <FormControlLabel
-                  control={
-                    <Switch
-                      checked={notificationSettings.email_notifications}
-                      onChange={(e) => setNotificationSettings({ ...notificationSettings, email_notifications: e.target.checked })}
-                    />
-                  }
-                  label="Email Notifications"
-                />
-                <FormControlLabel
-                  control={
-                    <Switch
-                      checked={notificationSettings.sms_notifications}
-                      onChange={(e) => setNotificationSettings({ ...notificationSettings, sms_notifications: e.target.checked })}
-                    />
-                  }
-                  label="SMS Notifications"
-                />
-                <FormControlLabel
-                  control={
-                    <Switch
-                      checked={notificationSettings.push_notifications}
-                      onChange={(e) => setNotificationSettings({ ...notificationSettings, push_notifications: e.target.checked })}
-                    />
-                  }
-                  label="Push Notifications"
-                />
-              </Grid>
-              <Grid item xs={12}>
-                <Divider />
-              </Grid>
-              <Grid item xs={12}>
-                <Typography variant="subtitle1" gutterBottom>
-                  Notification Types
-                </Typography>
-                <FormControlLabel
-                  control={
-                    <Switch
-                      checked={notificationSettings.notify_case_updates}
-                      onChange={(e) => setNotificationSettings({ ...notificationSettings, notify_case_updates: e.target.checked })}
-                    />
-                  }
-                  label="Case Status Updates"
-                />
-                <FormControlLabel
-                  control={
-                    <Switch
-                      checked={notificationSettings.notify_hearing_reminders}
-                      onChange={(e) => setNotificationSettings({ ...notificationSettings, notify_hearing_reminders: e.target.checked })}
-                    />
-                  }
-                  label="Hearing Reminders"
-                />
-                <FormControlLabel
-                  control={
-                    <Switch
-                      checked={notificationSettings.notify_judgment_published}
-                      onChange={(e) => setNotificationSettings({ ...notificationSettings, notify_judgment_published: e.target.checked })}
-                    />
-                  }
-                  label="Judgment Published"
-                />
-              </Grid>
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="Reminder Hours Before Hearing"
-                  type="number"
-                  value={notificationSettings.reminder_hours_before}
-                  onChange={(e) => setNotificationSettings({ ...notificationSettings, reminder_hours_before: parseInt(e.target.value) })}
-                />
-              </Grid>
-            </Grid>
-          </Box>
-        </TabPanel>
-
-        {/* Storage Settings */}
-        <TabPanel value={activeTab} index={2}>
-          <Box sx={{ p: 3 }}>
-            <Grid container spacing={3}>
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="Max File Size (MB)"
-                  type="number"
-                  value={storageSettings.max_file_size_mb}
-                  onChange={(e) => setStorageSettings({ ...storageSettings, max_file_size_mb: parseInt(e.target.value) })}
-                />
-              </Grid>
-              <Grid item xs={12} md={6}>
-                <FormControl fullWidth>
-                  <InputLabel>Storage Provider</InputLabel>
-                  <Select
-                    value={storageSettings.storage_provider}
-                    onChange={(e) => setStorageSettings({ ...storageSettings, storage_provider: e.target.value })}
-                    label="Storage Provider"
-                  >
-                    <MenuItem value="minio">MinIO (Local)</MenuItem>
-                    <MenuItem value="s3">Amazon S3</MenuItem>
-                    <MenuItem value="azure">Azure Blob Storage</MenuItem>
-                  </Select>
-                </FormControl>
-              </Grid>
-              <Grid item xs={12}>
-                <TextField
-                  fullWidth
-                  label="Allowed File Types (comma-separated)"
-                  value={storageSettings.allowed_file_types}
-                  onChange={(e) => setStorageSettings({ ...storageSettings, allowed_file_types: e.target.value })}
-                />
-              </Grid>
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="Backup Frequency (days)"
-                  type="number"
-                  value={storageSettings.backup_frequency_days}
-                  onChange={(e) => setStorageSettings({ ...storageSettings, backup_frequency_days: parseInt(e.target.value) })}
-                />
-              </Grid>
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="Data Retention Period (years)"
-                  type="number"
-                  value={storageSettings.retention_period_years}
-                  onChange={(e) => setStorageSettings({ ...storageSettings, retention_period_years: parseInt(e.target.value) })}
-                />
-              </Grid>
-              <Grid item xs={12}>
-                <FormControlLabel
-                  control={
-                    <Switch
-                      checked={storageSettings.auto_backup}
-                      onChange={(e) => setStorageSettings({ ...storageSettings, auto_backup: e.target.checked })}
-                    />
-                  }
-                  label="Enable Automatic Backups"
-                />
-              </Grid>
-            </Grid>
-          </Box>
-        </TabPanel>
-
-        {/* Email Settings */}
-        <TabPanel value={activeTab} index={3}>
-          <Box sx={{ p: 3 }}>
-            <Grid container spacing={3}>
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="SMTP Host"
-                  value={emailSettings.smtp_host}
-                  onChange={(e) => setEmailSettings({ ...emailSettings, smtp_host: e.target.value })}
-                />
-              </Grid>
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="SMTP Port"
-                  type="number"
-                  value={emailSettings.smtp_port}
-                  onChange={(e) => setEmailSettings({ ...emailSettings, smtp_port: parseInt(e.target.value) })}
-                />
-              </Grid>
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="SMTP Username"
-                  value={emailSettings.smtp_user}
-                  onChange={(e) => setEmailSettings({ ...emailSettings, smtp_user: e.target.value })}
-                />
-              </Grid>
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="SMTP Password"
-                  type="password"
-                  value={emailSettings.smtp_password}
-                  onChange={(e) => setEmailSettings({ ...emailSettings, smtp_password: e.target.value })}
-                />
-              </Grid>
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="From Email"
-                  type="email"
-                  value={emailSettings.from_email}
-                  onChange={(e) => setEmailSettings({ ...emailSettings, from_email: e.target.value })}
-                />
-              </Grid>
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="From Name"
-                  value={emailSettings.from_name}
-                  onChange={(e) => setEmailSettings({ ...emailSettings, from_name: e.target.value })}
-                />
-              </Grid>
-            </Grid>
-          </Box>
-        </TabPanel>
-
-        <Divider />
-        <Box sx={{ p: 3 }}>
-          <Button
-            variant="contained"
-            size="large"
-            startIcon={<SaveIcon />}
-            onClick={handleSave}
-            fullWidth
-          >
-            Save Settings
-          </Button>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2.5 }}>
+        <SectionHeader label="System" title="System Settings" />
+        <Box onClick={handleSave} sx={{
+          px: 2, py: 0.8, borderRadius: '10px', cursor: 'pointer',
+          background: G.primary, display: 'flex', alignItems: 'center', gap: 0.5,
+          transition: 'all 0.25s', '&:hover': { transform: 'translateY(-1px)' },
+        }}>
+          <Save sx={{ fontSize: 16, color: '#fff' }} />
+          <Typography sx={{ fontFamily: FF, fontSize: '0.75rem', fontWeight: 600, color: '#fff' }}>Save</Typography>
         </Box>
-      </Paper>
+      </Box>
+
+      {/* Tabs */}
+      <Box sx={{ display: 'flex', gap: 0.5, mb: 2.5 }}>
+        {TABS.map((t, i) => (
+          <Box key={t.label} onClick={() => setTab(i)} sx={{
+            px: 1.8, py: 0.7, borderRadius: '10px', cursor: 'pointer',
+            bgcolor: tab === i ? C.violetBg : 'transparent',
+            border: tab === i ? `1px solid ${C.p2}40` : '1px solid transparent',
+            display: 'flex', alignItems: 'center', gap: 0.6, transition: 'all 0.2s',
+            '&:hover': { bgcolor: C.surfaceH },
+          }}>
+            <Box sx={{ color: tab === i ? C.p2 : C.text3 }}>{t.icon}</Box>
+            <Typography sx={{ fontFamily: FF, fontSize: '0.75rem', fontWeight: 600, color: tab === i ? C.p2 : C.text3 }}>{t.label}</Typography>
+          </Box>
+        ))}
+      </Box>
+
+      {/* Security */}
+      {tab === 0 && (
+        <GlassCard sx={{ p: 2.5 }} delay={0.1} hover={false}>
+          <Grid container spacing={2}>
+            <Grid item xs={12} md={6}>
+              <TextField label="JWT Expiry (days)" size="small" fullWidth type="number" sx={inputSx} value={sec.jwt_expiry_days} onChange={e => setSec({ ...sec, jwt_expiry_days: parseInt(e.target.value) || 0 })} />
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <TextField label="Min Password Length" size="small" fullWidth type="number" sx={inputSx} value={sec.password_min_length} onChange={e => setSec({ ...sec, password_min_length: parseInt(e.target.value) || 0 })} />
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <TextField label="Session Timeout (min)" size="small" fullWidth type="number" sx={inputSx} value={sec.session_timeout_minutes} onChange={e => setSec({ ...sec, session_timeout_minutes: parseInt(e.target.value) || 0 })} />
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <TextField label="Max Login Attempts" size="small" fullWidth type="number" sx={inputSx} value={sec.max_login_attempts} onChange={e => setSec({ ...sec, max_login_attempts: parseInt(e.target.value) || 0 })} />
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <TextField label="Lockout Duration (min)" size="small" fullWidth type="number" sx={inputSx} value={sec.lockout_duration_minutes} onChange={e => setSec({ ...sec, lockout_duration_minutes: parseInt(e.target.value) || 0 })} />
+            </Grid>
+            <Grid item xs={12}>
+              <ToggleRow label="Require Two-Factor Authentication" checked={sec.require_2fa} onChange={v => setSec({ ...sec, require_2fa: v })} />
+            </Grid>
+          </Grid>
+        </GlassCard>
+      )}
+
+      {/* Notifications */}
+      {tab === 1 && (
+        <GlassCard sx={{ p: 2.5 }} delay={0.1} hover={false}>
+          <Typography sx={{ fontFamily: FF, fontSize: '0.78rem', fontWeight: 700, color: C.text, mb: 1.5 }}>Channels</Typography>
+          <ToggleRow label="Email Notifications" checked={notif.email_notifications} onChange={v => setNotif({ ...notif, email_notifications: v })} />
+          <ToggleRow label="SMS Notifications" checked={notif.sms_notifications} onChange={v => setNotif({ ...notif, sms_notifications: v })} />
+          <ToggleRow label="Push Notifications" checked={notif.push_notifications} onChange={v => setNotif({ ...notif, push_notifications: v })} />
+          <Box sx={{ height: 16 }} />
+          <Typography sx={{ fontFamily: FF, fontSize: '0.78rem', fontWeight: 700, color: C.text, mb: 1.5 }}>Event Types</Typography>
+          <ToggleRow label="Case Status Updates" checked={notif.notify_case_updates} onChange={v => setNotif({ ...notif, notify_case_updates: v })} />
+          <ToggleRow label="Hearing Reminders" checked={notif.notify_hearing_reminders} onChange={v => setNotif({ ...notif, notify_hearing_reminders: v })} />
+          <ToggleRow label="Judgment Published" checked={notif.notify_judgment_published} onChange={v => setNotif({ ...notif, notify_judgment_published: v })} />
+          <TextField label="Reminder Hours Before Hearing" size="small" type="number" sx={{ ...inputSx, mt: 2 }} value={notif.reminder_hours_before} onChange={e => setNotif({ ...notif, reminder_hours_before: parseInt(e.target.value) || 0 })} />
+        </GlassCard>
+      )}
+
+      {/* Storage */}
+      {tab === 2 && (
+        <GlassCard sx={{ p: 2.5 }} delay={0.1} hover={false}>
+          <Grid container spacing={2}>
+            <Grid item xs={12} md={6}>
+              <TextField label="Max File Size (MB)" size="small" fullWidth type="number" sx={inputSx} value={store.max_file_size_mb} onChange={e => setStore({ ...store, max_file_size_mb: parseInt(e.target.value) || 0 })} />
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <TextField label="Storage Provider" size="small" fullWidth sx={inputSx} value={store.storage_provider} onChange={e => setStore({ ...store, storage_provider: e.target.value })} />
+            </Grid>
+            <Grid item xs={12}>
+              <TextField label="Allowed File Types" size="small" fullWidth sx={inputSx} value={store.allowed_file_types} onChange={e => setStore({ ...store, allowed_file_types: e.target.value })} />
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <TextField label="Backup Frequency (days)" size="small" fullWidth type="number" sx={inputSx} value={store.backup_frequency_days} onChange={e => setStore({ ...store, backup_frequency_days: parseInt(e.target.value) || 0 })} />
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <TextField label="Retention Period (years)" size="small" fullWidth type="number" sx={inputSx} value={store.retention_period_years} onChange={e => setStore({ ...store, retention_period_years: parseInt(e.target.value) || 0 })} />
+            </Grid>
+            <Grid item xs={12}>
+              <ToggleRow label="Enable Automatic Backups" checked={store.auto_backup} onChange={v => setStore({ ...store, auto_backup: v })} />
+            </Grid>
+          </Grid>
+        </GlassCard>
+      )}
+
+      {/* Email */}
+      {tab === 3 && (
+        <GlassCard sx={{ p: 2.5 }} delay={0.1} hover={false}>
+          <Grid container spacing={2}>
+            <Grid item xs={12} md={6}>
+              <TextField label="SMTP Host" size="small" fullWidth sx={inputSx} value={email.smtp_host} onChange={e => setEmail({ ...email, smtp_host: e.target.value })} />
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <TextField label="SMTP Port" size="small" fullWidth type="number" sx={inputSx} value={email.smtp_port} onChange={e => setEmail({ ...email, smtp_port: parseInt(e.target.value) || 0 })} />
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <TextField label="SMTP Username" size="small" fullWidth sx={inputSx} value={email.smtp_user} onChange={e => setEmail({ ...email, smtp_user: e.target.value })} />
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <TextField label="SMTP Password" size="small" fullWidth type="password" sx={inputSx} value={email.smtp_password} onChange={e => setEmail({ ...email, smtp_password: e.target.value })} />
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <TextField label="From Email" size="small" fullWidth type="email" sx={inputSx} value={email.from_email} onChange={e => setEmail({ ...email, from_email: e.target.value })} />
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <TextField label="From Name" size="small" fullWidth sx={inputSx} value={email.from_name} onChange={e => setEmail({ ...email, from_name: e.target.value })} />
+            </Grid>
+          </Grid>
+        </GlassCard>
+      )}
+
+      <Snackbar open={toast.open} autoHideDuration={2500} onClose={() => setToast({ ...toast, open: false })} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
+        <Alert severity={toast.sev} sx={{ fontFamily: FF }}>{toast.msg}</Alert>
+      </Snackbar>
     </Box>
   )
 }

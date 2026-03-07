@@ -1,371 +1,234 @@
+/* ═══ File New Case — Azure Glass Theme ═══ */
 import { useState } from 'react';
+import { Box, Typography, Select, MenuItem } from '@mui/material';
 import {
-  Container,
-  Box,
-  Paper,
-  Typography,
-  TextField,
-  Button,
-  Select,
-  MenuItem,
-  FormControl,
-  InputLabel,
-  Alert,
-  CircularProgress,
-  Grid,
-  Card,
-  CardContent
-} from '@mui/material';
-import {
-  CheckCircle as CheckCircleIcon,
+  CheckCircle as CheckIcon,
   CloudUpload as UploadIcon,
-  Description as DocumentIcon,
-  Person as PersonIcon
+  Description as DocIcon,
+  Person as PersonIcon,
 } from '@mui/icons-material';
+import { C, G, FF, MONO, GlassCard, PageWrapper, SectionHeader } from './civilianTheme';
+
+const inputSx = {
+  fontFamily: FF, fontSize: '0.82rem', color: C.text,
+  width: '100%', padding: '12px 16px',
+  background: C.surface, border: `1px solid ${C.glassB}`,
+  borderRadius: '12px', outline: 'none',
+  transition: 'border-color 0.2s',
+  '&:focus': { borderColor: C.p2 },
+};
+
+const labelSx = { fontFamily: FF, fontSize: '0.72rem', fontWeight: 600, color: C.text3, textTransform: 'uppercase', letterSpacing: '0.08em', mb: 0.8, display: 'block' };
 
 export default function FileCase() {
-  // --- STATE ---
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [filingRef, setFilingRef] = useState('');
 
-  const [formData, setFormData] = useState({
-    respondentName: '',
-    respondentAddress: '',
-    respondentPhone: '',
-    relationship: 'Other',
-    caseType: 'Civil Dispute',
-    caseTitle: '',
-    petitionFile: null,
-    evidenceFile: null
+  const [form, setForm] = useState({
+    respondentName: '', respondentAddress: '', respondentPhone: '', relationship: 'Other',
+    caseType: 'Civil Dispute', caseTitle: '', petitionFile: null, evidenceFile: null,
   });
 
-  // --- HANDLERS ---
-  const handleChange = (field) => (event) => {
-    setFormData({ ...formData, [field]: event.target.value });
-  };
-
-  const handleFileChange = (e, type) => {
-    if (e.target.files && e.target.files[0]) {
-      setFormData({ ...formData, [type]: e.target.files[0].name });
-    }
-  };
+  const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
+  const setFile = (e, type) => { if (e.target.files?.[0]) setForm({ ...form, [type]: e.target.files[0].name }); };
 
   const handleSubmit = () => {
-    // Validation
-    if (!formData.respondentName || !formData.caseTitle || !formData.petitionFile) {
+    if (!form.respondentName || !form.caseTitle || !form.petitionFile) {
       alert('Please fill in all required fields and upload the Main Petition.');
       return;
     }
-
     setLoading(true);
-    // Simulate API Submission
     setTimeout(() => {
-      const refNumber = `CIV-2026-${Math.floor(Math.random() * 9000) + 1000}`;
-      setFilingRef(refNumber);
+      setFilingRef(`CIV-2026-${Math.floor(Math.random() * 9000) + 1000}`);
       setLoading(false);
       setSuccess(true);
     }, 1500);
   };
 
-  // --- SUCCESS SCREEN ---
+  /* ─── Success Overlay ─── */
   if (success) {
     return (
-      <Container maxWidth="sm" sx={{ py: 6 }}>
-        <Paper elevation={3} sx={{ p: 4, textAlign: 'center' }}>
-          <CheckCircleIcon sx={{ fontSize: 80, color: '#2e7d32', mb: 2 }} />
-          <Typography variant="h4" fontWeight="600" gutterBottom>
-            Case Filed Successfully!
-          </Typography>
-          <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-            Your petition has been submitted to the court registry.
-          </Typography>
-          
-          <Paper elevation={0} sx={{ p: 3, bgcolor: '#e8f5e9', mb: 3 }}>
-            <Typography variant="overline" color="text.secondary">
-              Filing Reference Number
-            </Typography>
-            <Typography variant="h5" fontWeight="600" color="primary.main">
-              {filingRef}
-            </Typography>
-          </Paper>
-
-          <Alert severity="info" sx={{ mb: 3, textAlign: 'left' }}>
-            You will receive a confirmation email shortly. The court will review your petition within 3-5 business days.
-          </Alert>
-
-          <Button
-            variant="contained"
-            size="large"
-            fullWidth
-            onClick={() => window.location.href = '/civilian/my-cases'}
-          >
-            View My Cases
-          </Button>
-        </Paper>
-      </Container>
+      <PageWrapper>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '70vh' }}>
+          <GlassCard sx={{ maxWidth: 480, textAlign: 'center', p: 5 }} hover={false}>
+            <Box sx={{ width: 80, height: 80, borderRadius: '50%', background: `${C.emerald}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', mx: 'auto', mb: 3 }}>
+              <CheckIcon sx={{ fontSize: 44, color: C.emerald }} />
+            </Box>
+            <Typography sx={{ fontFamily: FF, fontSize: '1.5rem', fontWeight: 700, color: C.text, mb: 1 }}>Case Filed Successfully!</Typography>
+            <Typography sx={{ fontFamily: FF, fontSize: '0.85rem', color: C.text2, mb: 3 }}>Your petition has been submitted to the court registry.</Typography>
+            <GlassCard sx={{ p: 2.5, mb: 3, bgcolor: `${C.emerald}08` }} hover={false}>
+              <Typography sx={{ fontFamily: FF, fontSize: '0.65rem', color: C.text3, textTransform: 'uppercase', letterSpacing: '0.12em' }}>Filing Reference Number</Typography>
+              <Typography sx={{ fontFamily: MONO, fontSize: '1.4rem', fontWeight: 800, color: C.p2, mt: 0.5 }}>{filingRef}</Typography>
+            </GlassCard>
+            <GlassCard sx={{ p: 2, mb: 3, bgcolor: `${C.p2}08`, borderColor: `${C.p2}25` }} hover={false}>
+              <Typography sx={{ fontFamily: FF, fontSize: '0.78rem', color: C.text2 }}>
+                You will receive a confirmation email shortly. The court will review your petition within 3-5 business days.
+              </Typography>
+            </GlassCard>
+            <Box onClick={() => (window.location.href = '/civilian/my-cases')}
+              sx={{ py: 1.4, px: 4, borderRadius: '14px', background: G.primary, fontFamily: FF, fontSize: '0.85rem', fontWeight: 600, color: '#fff', cursor: 'pointer', textAlign: 'center', transition: 'all 0.2s', '&:hover': { transform: 'translateY(-2px)', boxShadow: `0 8px 28px ${C.p1}40` } }}>
+              View My Cases
+            </Box>
+          </GlassCard>
+        </Box>
+      </PageWrapper>
     );
   }
 
-  // --- MAIN FORM (WIDE 2-COLUMN LAYOUT) ---
+  /* ─── Main Form ─── */
+  const relationships = ['Family Member', 'Neighbor', 'Business Partner', 'Employer', 'Service Provider', 'Government Entity', 'Other'];
+  const caseTypes = ['Civil Dispute', 'Property Dispute', 'Divorce', 'Motor Accident', 'Consumer Complaint', 'Criminal', 'Family', 'Labour'];
+
   return (
-    <Container maxWidth="lg" sx={{ py: 4 }}>
-      {/* Header */}
-      <Box sx={{ mb: 3, textAlign: 'center' }}>
-        <Typography variant="h4" fontWeight="600" gutterBottom>
-          File New Case
+    <PageWrapper>
+      <SectionHeader label="New Filing" title="File New Case" />
+
+      {/* Identity Banner */}
+      <GlassCard sx={{ px: 3, py: 1.8, mb: 3, display: 'flex', alignItems: 'center', gap: 1.5, bgcolor: `${C.p2}08`, borderColor: `${C.p2}20` }} hover={false} delay={0.1}>
+        <PersonIcon sx={{ color: C.p2, fontSize: 20 }} />
+        <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', color: C.text2 }}>
+          You are filing this petition as: <Box component="span" sx={{ fontWeight: 700, color: C.text }}>Arun Kumar</Box> (ID: CIV-9988)
         </Typography>
-        <Typography variant="body1" color="text.secondary">
-          Fast Track Filing
-        </Typography>
+      </GlassCard>
+
+      {/* Two Column Grid */}
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 3 }}>
+
+        {/* Left — Respondent Details */}
+        <GlassCard sx={{ p: 3.5 }} hover={false} delay={0.15}>
+          <Typography sx={{ fontFamily: FF, fontSize: '1rem', fontWeight: 700, color: C.p2, mb: 0.5 }}>1. Respondent Details</Typography>
+          <Typography sx={{ fontFamily: FF, fontSize: '0.75rem', color: C.text3, mb: 3 }}>Information about the opposing party</Typography>
+
+          <Box sx={{ mb: 2.5 }}>
+            <Typography sx={labelSx}>Respondent Name *</Typography>
+            <Box component="input" placeholder="Who are you filing against?" value={form.respondentName} onChange={set('respondentName')} sx={inputSx} />
+          </Box>
+          <Box sx={{ mb: 2.5 }}>
+            <Typography sx={labelSx}>Respondent Address *</Typography>
+            <Box component="textarea" rows={4} placeholder="Enter the respondent's complete address" value={form.respondentAddress} onChange={set('respondentAddress')}
+              sx={{ ...inputSx, resize: 'vertical', minHeight: 100 }} />
+          </Box>
+          <Box sx={{ mb: 2.5 }}>
+            <Typography sx={labelSx}>Phone Number (Optional)</Typography>
+            <Box component="input" placeholder="Contact number if available" value={form.respondentPhone} onChange={set('respondentPhone')} sx={inputSx} />
+          </Box>
+          <Box>
+            <Typography sx={labelSx}>Relationship</Typography>
+            <Select value={form.relationship} onChange={set('relationship')} fullWidth size="small"
+              sx={{ fontFamily: FF, fontSize: '0.82rem', color: C.text, bgcolor: C.surface, borderRadius: '12px',
+                '& .MuiOutlinedInput-notchedOutline': { borderColor: C.glassB },
+                '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: `${C.p2}50` },
+                '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: C.p2 },
+                '& .MuiSelect-icon': { color: C.text3 },
+              }}
+              MenuProps={{ PaperProps: { sx: { bgcolor: C.bg2, border: `1px solid ${C.glassB}`, borderRadius: '12px',
+                '& .MuiMenuItem-root': { fontFamily: FF, fontSize: '0.82rem', color: C.text, '&:hover': { bgcolor: C.surfaceH } },
+              } } }}>
+              {relationships.map(r => <MenuItem key={r} value={r}>{r}</MenuItem>)}
+            </Select>
+          </Box>
+        </GlassCard>
+
+        {/* Right — Case & Documents */}
+        <GlassCard sx={{ p: 3.5 }} hover={false} delay={0.2}>
+          <Typography sx={{ fontFamily: FF, fontSize: '1rem', fontWeight: 700, color: C.p2, mb: 0.5 }}>2. Case & Documents</Typography>
+          <Typography sx={{ fontFamily: FF, fontSize: '0.75rem', color: C.text3, mb: 3 }}>Case details and required documents</Typography>
+
+          <Box sx={{ mb: 2.5 }}>
+            <Typography sx={labelSx}>Case Category *</Typography>
+            <Select value={form.caseType} onChange={set('caseType')} fullWidth size="small"
+              sx={{ fontFamily: FF, fontSize: '0.82rem', color: C.text, bgcolor: C.surface, borderRadius: '12px',
+                '& .MuiOutlinedInput-notchedOutline': { borderColor: C.glassB },
+                '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: `${C.p2}50` },
+                '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: C.p2 },
+                '& .MuiSelect-icon': { color: C.text3 },
+              }}
+              MenuProps={{ PaperProps: { sx: { bgcolor: C.bg2, border: `1px solid ${C.glassB}`, borderRadius: '12px',
+                '& .MuiMenuItem-root': { fontFamily: FF, fontSize: '0.82rem', color: C.text, '&:hover': { bgcolor: C.surfaceH } },
+              } } }}>
+              {caseTypes.map(t => <MenuItem key={t} value={t}>{t}</MenuItem>)}
+            </Select>
+          </Box>
+          <Box sx={{ mb: 3 }}>
+            <Typography sx={labelSx}>Case Title *</Typography>
+            <Box component="input" placeholder="e.g., Property dispute regarding ancestral land" value={form.caseTitle} onChange={set('caseTitle')} sx={inputSx} />
+          </Box>
+
+          {/* Petition Upload */}
+          <Box sx={{ mb: 3 }}>
+            <Typography sx={{ fontFamily: FF, fontSize: '0.85rem', fontWeight: 600, color: C.text, mb: 0.5 }}>
+              Main Petition (PDF) <Box component="span" sx={{ color: C.red }}>*</Box>
+            </Typography>
+            <Typography sx={{ fontFamily: FF, fontSize: '0.68rem', color: C.text3, mb: 1.2 }}>Upload your signed legal petition document</Typography>
+            <Box component="label" htmlFor="petition-upload" sx={{
+              display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1,
+              p: 3, borderRadius: '14px', border: `2px dashed ${form.petitionFile ? C.emerald : C.p2}40`,
+              bgcolor: `${form.petitionFile ? C.emerald : C.p2}06`, cursor: 'pointer',
+              transition: 'all 0.2s', '&:hover': { borderColor: `${C.p2}80`, bgcolor: `${C.p2}10` },
+            }}>
+              <input accept="application/pdf" style={{ display: 'none' }} id="petition-upload" type="file" onChange={(e) => setFile(e, 'petitionFile')} />
+              {form.petitionFile ? (
+                <>
+                  <CheckIcon sx={{ fontSize: 36, color: C.emerald }} />
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', fontWeight: 600, color: C.emerald }}>✓ {form.petitionFile}</Typography>
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.68rem', color: C.text3 }}>Click to change file</Typography>
+                </>
+              ) : (
+                <>
+                  <UploadIcon sx={{ fontSize: 36, color: C.p2 }} />
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', fontWeight: 600, color: C.p2 }}>Click to Upload Petition</Typography>
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.68rem', color: C.text3 }}>PDF format only</Typography>
+                </>
+              )}
+            </Box>
+          </Box>
+
+          {/* Evidence Upload */}
+          <Box>
+            <Typography sx={{ fontFamily: FF, fontSize: '0.85rem', fontWeight: 600, color: C.text, mb: 0.5 }}>
+              Supporting Evidence <Box component="span" sx={{ fontWeight: 400, color: C.text3 }}>(Optional)</Box>
+            </Typography>
+            <Typography sx={{ fontFamily: FF, fontSize: '0.68rem', color: C.text3, mb: 1.2 }}>Photos, documents, or other supporting materials</Typography>
+            <Box component="label" htmlFor="evidence-upload" sx={{
+              display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1,
+              p: 2.5, borderRadius: '14px', border: `1px dashed ${C.glassB}`,
+              bgcolor: C.surface, cursor: 'pointer',
+              transition: 'all 0.2s', '&:hover': { borderColor: `${C.p2}50`, bgcolor: C.surfaceH },
+            }}>
+              <input accept="image/*,.pdf,.doc,.docx" style={{ display: 'none' }} id="evidence-upload" type="file" onChange={(e) => setFile(e, 'evidenceFile')} />
+              {form.evidenceFile ? (
+                <>
+                  <DocIcon sx={{ fontSize: 32, color: C.p2 }} />
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.78rem', fontWeight: 600, color: C.p2 }}>✓ {form.evidenceFile}</Typography>
+                </>
+              ) : (
+                <>
+                  <DocIcon sx={{ fontSize: 32, color: C.text3 }} />
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.78rem', fontWeight: 600, color: C.text2 }}>Click to Browse</Typography>
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.68rem', color: C.text3 }}>Images, PDF, Word documents</Typography>
+                </>
+              )}
+            </Box>
+          </Box>
+        </GlassCard>
       </Box>
 
-      {/* Identity Banner - Full Width */}
-      <Alert 
-        icon={<PersonIcon />} 
-        severity="info" 
-        sx={{ mb: 4, fontWeight: 500 }}
-      >
-        You are filing this petition as: <strong>Arun Kumar</strong> (ID: CIV-9988)
-      </Alert>
-
-      {/* Main Form Grid - 2 Columns */}
-      <Grid container spacing={3}>
-        {/* LEFT COLUMN - Respondent Details */}
-        <Grid item xs={12} md={6}>
-          <Card elevation={3} sx={{ height: '100%' }}>
-            <CardContent sx={{ p: 4 }}>
-              <Typography variant="h6" fontWeight="600" gutterBottom color="primary.main">
-                1. Respondent Details
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-                Information about the opposing party
-              </Typography>
-
-              <TextField
-                fullWidth
-                required
-                label="Respondent Name"
-                placeholder="Who are you filing against?"
-                value={formData.respondentName}
-                onChange={handleChange('respondentName')}
-                sx={{ mb: 3 }}
-              />
-
-              <TextField
-                fullWidth
-                required
-                multiline
-                rows={4}
-                label="Respondent Address"
-                placeholder="Enter the respondent's complete address"
-                value={formData.respondentAddress}
-                onChange={handleChange('respondentAddress')}
-                sx={{ mb: 3 }}
-              />
-
-              <TextField
-                fullWidth
-                label="Phone Number (Optional)"
-                placeholder="Contact number if available"
-                value={formData.respondentPhone}
-                onChange={handleChange('respondentPhone')}
-                sx={{ mb: 3 }}
-              />
-
-              <FormControl fullWidth>
-                <InputLabel>Relationship</InputLabel>
-                <Select
-                  value={formData.relationship}
-                  onChange={handleChange('relationship')}
-                  label="Relationship"
-                >
-                  <MenuItem value="Family Member">Family Member</MenuItem>
-                  <MenuItem value="Neighbor">Neighbor</MenuItem>
-                  <MenuItem value="Business Partner">Business Partner</MenuItem>
-                  <MenuItem value="Employer">Employer</MenuItem>
-                  <MenuItem value="Service Provider">Service Provider</MenuItem>
-                  <MenuItem value="Government Entity">Government Entity</MenuItem>
-                  <MenuItem value="Other">Other</MenuItem>
-                </Select>
-              </FormControl>
-            </CardContent>
-          </Card>
-        </Grid>
-
-        {/* RIGHT COLUMN - Case & Documents */}
-        <Grid item xs={12} md={6}>
-          <Card elevation={3} sx={{ height: '100%' }}>
-            <CardContent sx={{ p: 4 }}>
-              <Typography variant="h6" fontWeight="600" gutterBottom color="primary.main">
-                2. Case & Documents
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-                Case details and required documents
-              </Typography>
-
-              {/* Case Details */}
-              <FormControl fullWidth required sx={{ mb: 3 }}>
-                <InputLabel>Case Category</InputLabel>
-                <Select
-                  value={formData.caseType}
-                  onChange={handleChange('caseType')}
-                  label="Case Category"
-                >
-                  <MenuItem value="Civil Dispute">Civil Dispute</MenuItem>
-                  <MenuItem value="Property Dispute">Property Dispute</MenuItem>
-                  <MenuItem value="Divorce">Divorce</MenuItem>
-                  <MenuItem value="Motor Accident">Motor Accident</MenuItem>
-                  <MenuItem value="Consumer Complaint">Consumer Complaint</MenuItem>
-                  <MenuItem value="Criminal">Criminal</MenuItem>
-                  <MenuItem value="Family">Family</MenuItem>
-                  <MenuItem value="Labour">Labour</MenuItem>
-                </Select>
-              </FormControl>
-
-              <TextField
-                fullWidth
-                required
-                label="Case Title"
-                placeholder="e.g., Property dispute regarding ancestral land"
-                value={formData.caseTitle}
-                onChange={handleChange('caseTitle')}
-                sx={{ mb: 4 }}
-              />
-
-              {/* Zone A: Main Petition (Mandatory) */}
-              <Box sx={{ mb: 3 }}>
-                <Typography variant="subtitle1" fontWeight="600" gutterBottom>
-                  Main Petition (PDF) <span style={{ color: '#d32f2f' }}>*</span>
-                </Typography>
-                <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1.5 }}>
-                  Upload your signed legal petition document
-                </Typography>
-                
-                <Paper
-                  elevation={0}
-                  sx={{
-                    p: 3,
-                    border: '2px dashed #1976d2',
-                    borderRadius: 2,
-                    textAlign: 'center',
-                    bgcolor: '#e3f2fd',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s',
-                    '&:hover': { bgcolor: '#bbdefb', borderColor: '#1565c0' }
-                  }}
-                >
-                  <input
-                    accept="application/pdf"
-                    style={{ display: 'none' }}
-                    id="petition-upload"
-                    type="file"
-                    onChange={(e) => handleFileChange(e, 'petitionFile')}
-                  />
-                  <label htmlFor="petition-upload" style={{ cursor: 'pointer', width: '100%', display: 'block' }}>
-                    {formData.petitionFile ? (
-                      <Box>
-                        <CheckCircleIcon sx={{ fontSize: 48, color: '#2e7d32', mb: 1 }} />
-                        <Typography variant="body1" fontWeight="600" color="success.main">
-                          ✓ {formData.petitionFile}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          Click to change file
-                        </Typography>
-                      </Box>
-                    ) : (
-                      <Box>
-                        <UploadIcon sx={{ fontSize: 48, color: '#1976d2', mb: 1 }} />
-                        <Typography variant="body1" fontWeight="600" color="primary.main" gutterBottom>
-                          Click to Upload Petition
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          PDF format only
-                        </Typography>
-                      </Box>
-                    )}
-                  </label>
-                </Paper>
-              </Box>
-
-              {/* Zone B: Supporting Evidence (Optional) */}
-              <Box>
-                <Typography variant="subtitle1" fontWeight="600" gutterBottom>
-                  Supporting Evidence <span style={{ color: '#757575', fontWeight: 400 }}>(Optional)</span>
-                </Typography>
-                <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1.5 }}>
-                  Photos, documents, or other supporting materials
-                </Typography>
-                
-                <Paper
-                  elevation={0}
-                  sx={{
-                    p: 2.5,
-                    border: '1px dashed #bdbdbd',
-                    borderRadius: 2,
-                    textAlign: 'center',
-                    bgcolor: '#fafafa',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s',
-                    '&:hover': { bgcolor: '#f5f5f5', borderColor: '#757575' }
-                  }}
-                >
-                  <input
-                    accept="image/*,.pdf,.doc,.docx"
-                    style={{ display: 'none' }}
-                    id="evidence-upload"
-                    type="file"
-                    onChange={(e) => handleFileChange(e, 'evidenceFile')}
-                  />
-                  <label htmlFor="evidence-upload" style={{ cursor: 'pointer', width: '100%', display: 'block' }}>
-                    {formData.evidenceFile ? (
-                      <Box>
-                        <DocumentIcon sx={{ fontSize: 40, color: '#1976d2', mb: 1 }} />
-                        <Typography variant="body2" fontWeight="600" color="primary.main">
-                          ✓ {formData.evidenceFile}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          Click to change file
-                        </Typography>
-                      </Box>
-                    ) : (
-                      <Box>
-                        <DocumentIcon sx={{ fontSize: 40, color: '#757575', mb: 1 }} />
-                        <Typography variant="body2" fontWeight="600" gutterBottom>
-                          Click to Browse
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          Images, PDF, Word documents
-                        </Typography>
-                      </Box>
-                    )}
-                  </label>
-                </Paper>
-              </Box>
-            </CardContent>
-          </Card>
-        </Grid>
-      </Grid>
-
-      {/* Footer Action - Submit Button */}
+      {/* Submit Button */}
       <Box sx={{ mt: 4, display: 'flex', justifyContent: 'flex-end' }}>
-        <Button
-          variant="contained"
-          size="large"
-          onClick={handleSubmit}
-          disabled={loading || !formData.respondentName || !formData.caseTitle || !formData.petitionFile}
-          startIcon={loading ? <CircularProgress size={20} color="inherit" /> : null}
-          sx={{ 
-            px: 6, 
-            py: 1.5, 
-            fontSize: '1.1rem', 
-            fontWeight: 600,
-            minWidth: 280
-          }}
-        >
+        <Box onClick={!loading && form.respondentName && form.caseTitle && form.petitionFile ? handleSubmit : undefined}
+          sx={{
+            py: 1.5, px: 6, borderRadius: '14px',
+            background: (!form.respondentName || !form.caseTitle || !form.petitionFile || loading) ? C.glass : G.primary,
+            fontFamily: FF, fontSize: '0.92rem', fontWeight: 700, color: '#fff',
+            cursor: (!form.respondentName || !form.caseTitle || !form.petitionFile || loading) ? 'not-allowed' : 'pointer',
+            opacity: (!form.respondentName || !form.caseTitle || !form.petitionFile || loading) ? 0.4 : 1,
+            transition: 'all 0.2s', textAlign: 'center', minWidth: 280,
+            '&:hover': (!form.respondentName || !form.caseTitle || !form.petitionFile || loading) ? {} : { transform: 'translateY(-2px)', boxShadow: `0 8px 28px ${C.p1}40` },
+          }}>
           {loading ? 'Submitting...' : 'Submit Case Petition'}
-        </Button>
+        </Box>
       </Box>
-    </Container>
+    </PageWrapper>
   );
 }

@@ -1,0 +1,281 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+% ========== PACKAGES ==========
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}                    % Times New Roman font
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}                    % Line spacing
+\usepackage{graphicx}                    % Images
+\usepackage{tikz}                        % Diagrams
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc, fit, backgrounds, shadows}
+\usepackage{pgfplots}                    % Charts
+\pgfplotsset{compat=1.18}
+\usepackage{float}                       % Figure placement
+\usepackage{booktabs}                    % Professional tables
+\usepackage{tabularx}                    % Better tables
+\usepackage{longtable}                   % Multi-page tables
+\usepackage{array}                       % Table formatting
+\usepackage{multirow}                    % Multi-row cells
+\usepackage{enumitem}                    % Custom lists
+\usepackage{listings}                    % Code listings
+\usepackage{xcolor}                      % Colors
+\usepackage{hyperref}                    % Hyperlinks
+\usepackage{fancyhdr}                    % Headers/Footers
+\usepackage{titlesec}                    % Section formatting
+\usepackage{tocloft}                     % TOC formatting
+\usepackage{caption}                     % Caption customization
+\usepackage{subcaption}                  % Sub-figures
+\usepackage{pdfpages}                    % Include PDFs
+\usepackage{parskip}                     % Paragraph spacing
+\usepackage{url}                         % URL formatting
+\usepackage{amsmath}                     % Math
+
+% ========== CONFIGURATION ==========
+\onehalfspacing
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+% Colors
+\definecolor{primaryblue}{RGB}{25,118,210}
+\definecolor{darkgray}{RGB}{51,51,51}
+\definecolor{codebg}{RGB}{245,245,245}
+\definecolor{codegreen}{RGB}{0,128,0}
+\definecolor{codepurple}{RGB}{128,0,128}
+
+% Hyperref setup
+\hypersetup{
+    colorlinks=true,
+    linkcolor=primaryblue,
+    urlcolor=primaryblue,
+    citecolor=primaryblue,
+    bookmarksnumbered=true,
+    pdfauthor={CivicEye Development Team},
+    pdftitle={CivicEye - Judicial Management System Project Report},
+}
+
+% Code listing style
+\lstset{
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    captionpos=b,
+    keywordstyle=\color{primaryblue}\bfseries,
+    stringstyle=\color{codegreen},
+    commentstyle=\color{gray}\itshape,
+    frame=single,
+    rulecolor=\color{gray!30},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    tabsize=2,
+    showstringspaces=false,
+}
+
+% Header/Footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\leftmark}
+\fancyhead[R]{\small CivicEye -- Project Report}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% Chapter title formatting
+\titleformat{\chapter}[display]
+  {\normalfont\huge\bfseries\color{primaryblue}}
+  {\chaptertitlename\ \thechapter}{18pt}{\Huge}
+\titlespacing*{\chapter}{0pt}{-20pt}{30pt}
+
+% Section formatting
+\titleformat{\section}{\large\bfseries\color{darkgray}}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{darkgray}}{\thesubsection}{1em}{}
+
+% TOC depth
+\setcounter{tocdepth}{3}
+\setcounter{secnumdepth}{3}
+
+% ========== DOCUMENT ==========
+\begin{document}
+
+% ---------- TITLE PAGE ----------
+\begin{titlepage}
+\begin{center}
+\vspace*{1cm}
+
+{\Large \textbf{A PROJECT REPORT}}\\[0.4cm]
+{\Large \textbf{ON}}\\[0.8cm]
+
+{\Huge \textbf{\color{primaryblue}CIVICEYE}}\\[0.3cm]
+{\LARGE \textbf{Digital Court Case Management System}}\\[1.5cm]
+
+{\large Submitted in partial fulfillment of the requirements for the\\
+award of the degree of}\\[0.5cm]
+
+{\Large \textbf{Bachelor of Computer Applications (BCA)}}\\[1.5cm]
+
+{\large \textit{Submitted by:}}\\[0.3cm]
+{\large \textbf{Athira Aswin}}\\[1.5cm]
+
+{\large \textit{Under the guidance of:}}\\[0.3cm]
+{\large \textbf{Faculty Guide}}\\[2cm]
+
+{\large \textbf{Department of Computer Science}}\\[0.3cm]
+{\large Academic Year 2025--2026}\\[1cm]
+
+\vfill
+\rule{\textwidth}{0.4pt}\\[0.2cm]
+{\small \textit{Built with 100\% Open-Source Technologies}}
+\end{center}
+\end{titlepage}
+
+% ---------- CERTIFICATE PAGE ----------
+\newpage
+\thispagestyle{empty}
+\begin{center}
+{\Large \textbf{CERTIFICATE}}\\[1.5cm]
+\end{center}
+
+This is to certify that the project report entitled \textbf{``CivicEye -- Digital Court Case Management System''} submitted by \textbf{Athira Aswin} is a bonafide record of the project work carried out under my guidance and supervision in partial fulfillment of the requirements for the award of the degree of \textbf{Bachelor of Computer Applications (BCA)}.
+
+\vspace{3cm}
+\begin{tabular}{p{6cm}p{6cm}}
+\textbf{Project Guide} & \textbf{Head of Department} \\[2cm]
+\rule{5cm}{0.4pt} & \rule{5cm}{0.4pt} \\
+Name \& Designation & Name \& Designation \\[0.5cm]
+Date: & Date: \\
+\end{tabular}
+
+\vspace{2cm}
+\begin{center}
+\textbf{External Examiner}\\[2cm]
+\rule{5cm}{0.4pt}\\
+Name \& Designation
+\end{center}
+
+% ---------- DECLARATION ----------
+\newpage
+\thispagestyle{empty}
+\begin{center}
+{\Large \textbf{DECLARATION}}\\[1.5cm]
+\end{center}
+
+I hereby declare that the project report entitled \textbf{``CivicEye -- Digital Court Case Management System''} submitted for the degree of Bachelor of Computer Applications (BCA) is my original work and has not been submitted elsewhere for the award of any other degree or diploma.
+
+All information and data furnished in this project report is authentic to the best of my knowledge.
+
+\vspace{3cm}
+\begin{flushright}
+\textbf{Athira Aswin}\\[1.5cm]
+\rule{5cm}{0.4pt}\\
+Signature\\[0.5cm]
+Date: March 2026\\
+Place:
+\end{flushright}
+
+% ---------- ACKNOWLEDGEMENT ----------
+\newpage
+\thispagestyle{empty}
+\begin{center}
+{\Large \textbf{ACKNOWLEDGEMENT}}\\[1.5cm]
+\end{center}
+
+I would like to express my sincere gratitude to all those who have contributed to the successful completion of this project.
+
+I am deeply grateful to my project guide for their invaluable guidance, constant encouragement, and constructive suggestions throughout the development of this project.
+
+I extend my heartfelt thanks to the Head of the Department and all faculty members for their support and for providing the necessary infrastructure and resources.
+
+I would also like to thank my family and friends for their unwavering support and motivation during the entire course of this project work.
+
+Finally, I acknowledge the open-source community whose tools, frameworks, and libraries made this project possible.
+
+\vspace{2cm}
+\begin{flushright}
+\textbf{Athira Aswin}
+\end{flushright}
+
+% ---------- ABSTRACT ----------
+\newpage
+\thispagestyle{empty}
+\begin{center}
+{\Large \textbf{ABSTRACT}}\\[1.5cm]
+\end{center}
+
+\textbf{CivicEye} is a comprehensive, full-stack digital court case management system designed to modernize and streamline the Indian judicial process. Built with 100\% open-source technologies, the platform provides a unified interface for all stakeholders --- civilians, lawyers, judges, and administrative staff --- to interact with the judicial system efficiently and transparently.
+
+The system digitizes the entire case lifecycle from filing to judgment. Key features include online case filing with automated CNR number generation, secure document management via MinIO object storage with SHA-256 integrity verification, role-based dashboards powered by React and Material-UI, JWT-based authentication with bcrypt password hashing, and a comprehensive hearing scheduling engine with smart date allocation.
+
+A distinguishing feature is the AI-powered microservice layer built with Python FastAPI and Ollama-hosted Qwen~2.5 LLM, offering a legal assistant chatbot, OCR document scanner using EasyOCR, automated petition builder with PDF generation, document template builder, and case summarization capabilities --- all at zero API cost through self-hosted models.
+
+The architecture follows a microservices pattern using Docker Compose to orchestrate six services: React/Vite frontend, Node.js/Express backend, PostgreSQL~16 database, MinIO S3-compatible storage, Redis~7 cache, and Nginx reverse proxy. The database schema comprises eight normalized tables with comprehensive indexing, foreign key constraints, and audit logging.
+
+The system was developed in seven iterative phases, progressing from infrastructure setup through authentication, database design, case filing, frontend development, dashboard integration, and AI integration. This report documents the complete system analysis, design, implementation, and testing of the CivicEye platform.
+
+\textbf{Keywords:} Court Management System, Judicial Digitization, Full-Stack Web Application, React, Node.js, PostgreSQL, AI-powered Legal Assistant, OCR, Microservices, Docker.
+
+% ---------- TABLE OF CONTENTS ----------
+\newpage
+\tableofcontents
+
+% ---------- LIST OF FIGURES ----------
+\newpage
+\listoffigures
+
+% ---------- LIST OF TABLES ----------
+\newpage
+\listoftables
+
+% ---------- CHAPTERS ----------
+\input{chapters/ch1_introduction}
+\input{chapters/ch2_system_specifications}
+\input{chapters/ch3_system_analysis}
+\input{chapters/ch4_system_design}
+\input{chapters/ch5_implementation}
+\input{chapters/ch6_testing}
+\input{chapters/ch7_conclusion}
+
+% ---------- REFERENCES ----------
+\newpage
+\begin{thebibliography}{20}
+
+\bibitem{react} Meta Platforms, ``React -- A JavaScript Library for Building User Interfaces,'' \url{https://react.dev}, 2024.
+
+\bibitem{nodejs} OpenJS Foundation, ``Node.js -- JavaScript Runtime,'' \url{https://nodejs.org}, 2024.
+
+\bibitem{express} OpenJS Foundation, ``Express -- Fast, Unopinionated, Minimalist Web Framework for Node.js,'' \url{https://expressjs.com}, 2024.
+
+\bibitem{postgresql} The PostgreSQL Global Development Group, ``PostgreSQL: The World's Most Advanced Open Source Relational Database,'' \url{https://www.postgresql.org}, 2024.
+
+\bibitem{minio} MinIO Inc., ``MinIO -- High Performance Object Storage,'' \url{https://min.io}, 2024.
+
+\bibitem{redis} Redis Ltd., ``Redis -- The Real-time Data Platform,'' \url{https://redis.io}, 2024.
+
+\bibitem{docker} Docker Inc., ``Docker -- Accelerated Container Application Development,'' \url{https://www.docker.com}, 2024.
+
+\bibitem{mui} MUI, ``Material UI -- React UI Component Library,'' \url{https://mui.com}, 2024.
+
+\bibitem{vite} Evan You, ``Vite -- Next Generation Frontend Tooling,'' \url{https://vitejs.dev}, 2024.
+
+\bibitem{jwt} Auth0, ``JSON Web Tokens -- Introduction,'' \url{https://jwt.io/introduction}, 2024.
+
+\bibitem{bcrypt} OpenWall Project, ``bcrypt -- A Password Hashing Function,'' \textit{USENIX Security Symposium}, 1999.
+
+\bibitem{ollama} Ollama, ``Run Large Language Models Locally,'' \url{https://ollama.com}, 2024.
+
+\bibitem{qwen} Alibaba Group, ``Qwen 2.5 -- Large Language Model,'' \url{https://qwenlm.github.io}, 2024.
+
+\bibitem{easyocr} JaidedAI, ``EasyOCR -- Ready-to-use OCR,'' \url{https://github.com/JaidedAI/EasyOCR}, 2024.
+
+\bibitem{fastapi} Sebasti\'{a}n Ram\'{i}rez, ``FastAPI -- Modern Web Framework for Building APIs,'' \url{https://fastapi.tiangolo.com}, 2024.
+
+\bibitem{ecourts} Government of India, ``e-Courts Mission Mode Project,'' \url{https://ecourts.gov.in}, 2024.
+
+\bibitem{sha256} National Institute of Standards and Technology, ``Secure Hash Standard (SHS),'' FIPS PUB 180-4, 2015.
+
+\end{thebibliography}
+
+% ---------- APPENDIX ----------
+\appendix
+\input{chapters/appendix}
+
+\end{document}

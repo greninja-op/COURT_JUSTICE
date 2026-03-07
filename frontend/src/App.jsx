@@ -17,6 +17,9 @@ import AuditLogs from './pages/admin/AuditLogs'
 import UserManagement from './pages/admin/UserManagement'
 import CourtSettings from './pages/admin/CourtSettings'
 import Settings from './pages/admin/Settings'
+import DesignTest from './pages/admin/DesignTest'
+import DesignTest2 from './pages/admin/DesignTest2'
+import AdminDashboardTest from './pages/admin/AdminDashboardTest'
 import AdminLayout from './components/AdminLayout'
 import NewFilings from './pages/judge/NewFilings'
 import Courtroom from './pages/judge/Courtroom'
@@ -45,6 +48,7 @@ import Calendar from './pages/lawyer/Calendar'
 import OCRScanner from './pages/lawyer/OCRScanner'
 import TemplateBuilder from './pages/lawyer/TemplateBuilder'
 import JudgeCalendar from './pages/judge/JudgeCalendar'
+import JudgeDashboardTest from './pages/judge/JudgeDashboardTest'
 
 const theme = createTheme({
   palette: {
@@ -129,6 +133,30 @@ function App() {
             <Route path="audit-logs" element={<AuditLogs />} />
             <Route path="settings" element={<Settings />} />
           </Route>
+          
+          {/* Design Test - standalone route (no AdminLayout wrapper) */}
+          <Route path="/admin/design-test" element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <DesignTest />
+            </ProtectedRoute>
+          } />
+          <Route path="/admin/design-test-2" element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <DesignTest2 />
+            </ProtectedRoute>
+          } />
+          <Route path="/admin/dashboard-test" element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <AdminDashboardTest />
+            </ProtectedRoute>
+          } />
+
+          {/* Judge Dashboard Test - standalone route */}
+          <Route path="/judge/dashboard-test" element={
+            <ProtectedRoute allowedRoles={['JUDGE']}>
+              <JudgeDashboardTest />
+            </ProtectedRoute>
+          } />
           
           {/* Legacy Routes */}
           <Route path="/dashboard" element={

@@ -1,0 +1,173 @@
+\chapter{System Specifications}
+
+\section{Software Specification}
+
+\subsection{Frontend Technologies}
+
+\begin{table}[H]
+\centering
+\caption{Frontend Technology Stack}
+\label{tab:frontend-tech}
+\begin{tabularx}{\textwidth}{|l|c|X|}
+\hline
+\textbf{Technology} & \textbf{Version} & \textbf{Purpose} \\
+\hline
+React & 18.2.0 & Component-based UI framework \\
+\hline
+Vite & 5.0.11 & Fast build tool and dev server \\
+\hline
+Material-UI & 5.15.3 & Professional UI component library \\
+\hline
+React Router & 6.21.1 & Client-side navigation and routing \\
+\hline
+Axios & 1.6.5 & HTTP client for API communication \\
+\hline
+Emotion & 11.11.3 & CSS-in-JS styling solution \\
+\hline
+jwt-decode & 4.0.0 & JWT token decoding for auth \\
+\hline
+Zustand & 4.4.7 & Lightweight state management \\
+\hline
+date-fns & 4.1.0 & Date utility library \\
+\hline
+html2pdf.js & 0.14.0 & Client-side PDF generation \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Backend Technologies}
+
+\begin{table}[H]
+\centering
+\caption{Backend Technology Stack}
+\label{tab:backend-tech}
+\begin{tabularx}{\textwidth}{|l|c|X|}
+\hline
+\textbf{Technology} & \textbf{Version} & \textbf{Purpose} \\
+\hline
+Node.js & 20.x & JavaScript runtime environment \\
+\hline
+Express & 4.18.2 & Minimalist web framework \\
+\hline
+PostgreSQL & 16 (Alpine) & Relational database management \\
+\hline
+MinIO & Latest & S3-compatible object storage \\
+\hline
+Redis & 7 (Alpine) & In-memory cache and session store \\
+\hline
+bcryptjs & 3.0.3 & Password hashing (10 salt rounds) \\
+\hline
+jsonwebtoken & 9.0.2 & Stateless JWT authentication \\
+\hline
+multer & 1.4.5 & Multipart file upload handling \\
+\hline
+pg (node-postgres) & 8.11.3 & PostgreSQL client driver \\
+\hline
+cors & 2.8.5 & Cross-origin request middleware \\
+\hline
+dotenv & 16.3.1 & Environment variable management \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{AI/ML Technologies}
+
+\begin{table}[H]
+\centering
+\caption{AI/ML Technology Stack}
+\label{tab:ai-tech}
+\begin{tabularx}{\textwidth}{|l|c|X|}
+\hline
+\textbf{Technology} & \textbf{Version} & \textbf{Purpose} \\
+\hline
+Python & 3.11 & AI microservice runtime \\
+\hline
+FastAPI & 0.104.1 & Async AI microservice framework \\
+\hline
+Ollama & Latest & Local LLM hosting and inference \\
+\hline
+Qwen 2.5 & 7B/14B/32B & Large language model for legal AI \\
+\hline
+EasyOCR & 1.7.0 & Optical character recognition engine \\
+\hline
+ReportLab & 4.0.7 & Programmatic PDF document generation \\
+\hline
+Pillow & 10.1.0 & Image preprocessing for OCR \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{DevOps and Infrastructure}
+
+\begin{table}[H]
+\centering
+\caption{Infrastructure Technologies}
+\label{tab:devops-tech}
+\begin{tabularx}{\textwidth}{|l|X|}
+\hline
+\textbf{Technology} & \textbf{Purpose} \\
+\hline
+Docker \& Docker Compose & Containerization and multi-service orchestration \\
+\hline
+Nginx & Reverse proxy and load balancer \\
+\hline
+Git \& GitHub & Version control and code repository \\
+\hline
+VS Code & Primary integrated development environment \\
+\hline
+Postman & API endpoint testing \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Hardware Specification}
+
+\subsection{Development Environment}
+
+\begin{table}[H]
+\centering
+\caption{Hardware Requirements}
+\label{tab:hardware}
+\begin{tabularx}{\textwidth}{|l|X|X|}
+\hline
+\textbf{Component} & \textbf{Minimum} & \textbf{Recommended} \\
+\hline
+Processor & Intel Core i5 / AMD Ryzen 5 (4 cores) & Intel Core i7 / AMD Ryzen 7 (8 cores) \\
+\hline
+RAM & 8 GB & 16 GB \\
+\hline
+Storage & 20 GB SSD & 50 GB NVMe SSD \\
+\hline
+OS & Windows 10/11, Ubuntu 20.04+ & Windows 11, Ubuntu 22.04+ \\
+\hline
+Network & Broadband internet & High-speed broadband \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Production Server Requirements}
+
+\begin{table}[H]
+\centering
+\caption{Production Server Specifications}
+\label{tab:production-hw}
+\begin{tabularx}{\textwidth}{|l|X|X|X|}
+\hline
+\textbf{Component} & \textbf{App Server} & \textbf{DB Server} & \textbf{AI Server} \\
+\hline
+CPU & 8-core Xeon & 8-core Xeon & 16-core \\
+\hline
+RAM & 32 GB & 64 GB & 64 GB \\
+\hline
+Storage & 500 GB SSD & 1 TB SSD (RAID) & 200 GB SSD \\
+\hline
+GPU & -- & -- & NVIDIA RTX 4090 (opt.) \\
+\hline
+Network & 1 Gbps & 10 Gbps & 1 Gbps \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Client Requirements}
+
+The system requires only a modern web browser (Chrome 90+, Firefox 88+, Safari 14+, or Edge 90+) with a minimum screen resolution of 1366$\times$768 for desktop and 375px width for mobile devices. A broadband internet connection of at least 2~Mbps is recommended for optimal performance.

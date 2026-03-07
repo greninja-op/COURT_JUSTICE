@@ -1,0 +1,37 @@
+\documentclass[border=10pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric}
+\begin{document}
+\begin{tikzpicture}[
+    entity/.style={rectangle, draw=black, minimum width=3.5cm, minimum height=1.3cm,
+                   font=\large\bfseries, align=center, thick},
+    process/.style={circle, draw=black, minimum size=2.5cm,
+                    font=\normalsize\bfseries, align=center, thick},
+    store/.style={cylinder, draw=black, shape border rotate=90, minimum width=2.5cm,
+                  minimum height=1.2cm, aspect=0.2, font=\normalsize\bfseries, align=center, thick},
+    biarr/.style={{Stealth[length=3mm]}-{Stealth[length=3mm]}, thick},
+]
+    \node[entity] (jud) at (10, 11) {JUDGE};
+    \node[process] (p1) at (0, 7)    {VIEW\\PENDING};
+    \node[process] (p2) at (5, 7)    {REVIEW\\CASE};
+    \node[process] (p3) at (10, 7)   {MAKE\\DECISION};
+    \node[process] (p4) at (15, 7)   {SCHEDULE\\HEARING};
+    \node[process] (p5) at (20, 7)   {CASE\\SUMMARIZER};
+    \node[store] (d1) at (0, 3)      {CASES};
+    \node[store] (d2) at (5, 3)      {EVIDENCE};
+    \node[store] (d3) at (10, 3)     {NOTICES};
+    \node[store] (d4) at (15, 3)     {HEARINGS};
+    \node[store] (d5) at (20, 3)     {AI SERVICE};
+    \draw[biarr] (jud) -- (p1);
+    \draw[biarr] (jud) -- (p2);
+    \draw[biarr] (jud) -- (p3);
+    \draw[biarr] (jud) -- (p4);
+    \draw[biarr] (jud) -- (p5);
+    \draw[biarr] (p1) -- (d1);
+    \draw[biarr] (p2) -- (d2);
+    \draw[biarr] (p3) -- (d1);
+    \draw[biarr] (p3) -- (d3);
+    \draw[biarr] (p4) -- (d4);
+    \draw[biarr] (p5) -- (d5);
+\end{tikzpicture}
+\end{document}

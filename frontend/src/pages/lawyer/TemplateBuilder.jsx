@@ -1,639 +1,308 @@
-import React, { useState } from 'react';
+import { useState } from 'react'
+import { Box, Typography, Grid, TextField, MenuItem, Switch, IconButton, Snackbar, Alert, CircularProgress } from '@mui/material'
 import {
-  Box,
-  Typography,
-  Paper,
-  Grid,
-  TextField,
-  MenuItem,
-  Button,
-  CircularProgress,
-  IconButton,
-  Tooltip,
-  Snackbar,
-  Alert,
-  FormControlLabel,
-  Checkbox
-} from '@mui/material';
-import {
-  AutoAwesome as AIIcon,
-  ContentCopy as CopyIcon,
-  Download as DownloadIcon,
-  Save as SaveIcon,
-  Description as DocumentIcon
-} from '@mui/icons-material';
+  Gavel, Description, ContentCopy, Download, Save, AutoAwesome
+} from '@mui/icons-material'
+import { C, G, FF, MONO, GlassCard, SectionHeader } from './lawyerTheme'
 
-const TemplateBuilder = () => {
-  // Form State
-  const [templateType, setTemplateType] = useState('');
-  const [formData, setFormData] = useState({
-    clientName: '',
-    respondentName: '',
-    courtName: '',
-    caseNumber: '',
-    grounds: '',
-    address: '',
-    fatherName: ''
-  });
+const TEMPLATES = [
+  { id: 'bail', label: 'Bail Application', icon: <Gavel sx={{ fontSize: 16 }} /> },
+  { id: 'affidavit', label: 'Affidavit', icon: <Description sx={{ fontSize: 16 }} /> },
+  { id: 'vakalathnama', label: 'Vakalathnama', icon: <Description sx={{ fontSize: 16 }} /> },
+  { id: 'rent', label: 'Rent Agreement', icon: <Description sx={{ fontSize: 16 }} /> },
+  { id: 'petition', label: 'Writ Petition', icon: <Gavel sx={{ fontSize: 16 }} /> },
+]
 
-  // UI State
-  const [generatedText, setGeneratedText] = useState('');
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
-  const [digitalSignature, setDigitalSignature] = useState(false);
+const inputSx = {
+  '& .MuiOutlinedInput-root': {
+    fontFamily: FF, fontSize: '0.82rem', color: C.text, borderRadius: '12px', bgcolor: C.surface,
+    '& fieldset': { borderColor: C.glassB }, '&:hover fieldset': { borderColor: `${C.p2}50` },
+    '&.Mui-focused fieldset': { borderColor: C.p2 },
+  },
+  '& .MuiInputLabel-root': { fontFamily: FF, fontSize: '0.78rem', color: C.text3 },
+  '& .MuiInputLabel-root.Mui-focused': { color: C.p2 },
+}
 
-  // Template options
-  const templates = [
-    { value: 'bail', label: 'Bail Application' },
-    { value: 'affidavit', label: 'Affidavit' },
-    { value: 'vakalathnama', label: 'Vakalathnama' },
-    { value: 'rent', label: 'Rent Agreement' },
-    { value: 'petition', label: 'Writ Petition' }
-  ];
+/* ───────── Template generators ───────── */
+const generateBail = (f) => `IN THE COURT OF ${(f.courtName || '________').toUpperCase()}
 
-  // Template generators
-  const getSignatureBlock = (leftLabel, rightLabel, rightName) => {
-    const currentDate = new Date().toLocaleDateString('en-IN');
-    const place = formData.courtName ? formData.courtName.split(' ').pop() : '[City]';
-    
-    if (digitalSignature) {
-      return `
+BAIL APPLICATION NO. _________ OF ${new Date().getFullYear()}
 
-DATED: ${currentDate}
-PLACE: ${place}
-
-
-(Digitally Signed)                                    (Digitally Signed)
-${leftLabel}                                          ${rightLabel}
-Date: ${currentDate}                                  ${rightName}
-Time: ${new Date().toLocaleTimeString('en-IN')}`;
-    } else {
-      return `
-
-DATED: ${currentDate}
-PLACE: ${place}
-
-
-_____________________________                         _____________________________
-${leftLabel}                                          ${rightLabel}
-(Sign & Seal)                                         (${rightName})`;
-    }
-  };
-
-  const generateBailApplication = () => {
-    return `IN THE COURT OF ${formData.courtName.toUpperCase() || '[COURT NAME]'}
-
-CRIMINAL MISC. APPLICATION NO. ${formData.caseNumber || '[NUMBER/YEAR]'}
-
-IN THE MATTER OF:
-
-${formData.clientName.toUpperCase() || '[CLIENT NAME]'}
-                                                                                                    ...APPLICANT
+IN RE:
+${f.clientName || '________'} ……… Applicant/Accused
 VERSUS
+State of _________ ……… Respondent
 
-${formData.respondentName.toUpperCase() || '[RESPONDENT NAME]'}
-                                                                                                    ...RESPONDENT
+BAIL APPLICATION UNDER SECTION 439 OF Cr.P.C.
 
-APPLICATION FOR ANTICIPATORY BAIL UNDER SECTION 438 CR.P.C.
+MOST RESPECTFULLY SHOWETH:
 
-TO,
-THE HONOURABLE COURT
+1. That the applicant ${f.clientName || '________'} has been arrested in connection with FIR No. ${f.caseNumber || '________'} registered at Police Station _________, under Section(s) _________ of the Indian Penal Code.
 
-The humble petition of the Applicant above named most respectfully showeth:
+2. That the applicant is innocent and has been falsely implicated in the present case.
 
-1. That the Applicant is a law-abiding citizen and has deep roots in society with permanent residence at ${formData.address || '[Address]'}.
+3. GROUNDS FOR BAIL:
+${f.grounds || '(a) The applicant is not a flight risk.\n(b) The applicant has deep roots in the community.\n(c) There is no likelihood of the applicant tampering with evidence.'}
 
-2. That the Applicant apprehends arrest in connection with the allegations made by the Respondent, which are false, frivolous, and motivated.
+4. That the applicant undertakes to cooperate with the investigation and shall not tamper with the evidence or influence the witnesses.
 
-3. That the Applicant has not committed any offence and has been falsely implicated in this matter due to ${formData.grounds || '[grounds/reasons]'}.
+5. That the applicant is ready to furnish bail bonds and sureties as deemed fit by this Hon'ble Court.
 
-4. That the Applicant is ready and willing to cooperate with the investigation and will make himself/herself available as and when required by the investigating agency.
+PRAYER:
+It is, therefore, most respectfully prayed that this Hon'ble Court may graciously be pleased to grant regular/anticipatory bail to the applicant in the interest of justice.
 
-5. That the Applicant undertakes not to misuse the liberty granted and will not tamper with evidence or influence witnesses.
+AND FOR THIS ACT OF KINDNESS, THE APPLICANT SHALL EVER PRAY.
 
-6. That the Applicant has no criminal antecedents and is a responsible member of society.
+Place: _________
+Date: ${new Date().toLocaleDateString('en-IN')}
 
-PRAYER
+${f.clientName || '________'}
+(Through Counsel)
 
-In view of the facts and circumstances stated above, it is most respectfully prayed that this Hon'ble Court may be pleased to:
+${f.digitalSignature ? `[Digitally Signed]\nAdvocate: ________\nBar Council ID: ________` : 'Advocate for the Applicant'}`
 
-a) Grant anticipatory bail to the Applicant in the event of arrest;
-b) Pass such other orders as this Hon'ble Court may deem fit in the interest of justice.
+const generateAffidavit = (f) => `AFFIDAVIT
 
-AND FOR THIS ACT OF KINDNESS, THE APPLICANT SHALL DUTY BOUND FOREVER PRAY.
-${getSignatureBlock('ADVOCATE FOR APPLICANT', 'APPLICANT', formData.clientName || '[Client Name]')}`;
-  };
+I, ${f.clientName || '________'}, ${f.fatherName ? `S/o / D/o ${f.fatherName}, ` : ''}aged about _____ years, resident of ${f.address || '________'}, do hereby solemnly affirm and declare as under:
 
-  const generateAffidavit = () => {
-    const currentDate = new Date();
-    const day = currentDate.getDate();
-    const month = currentDate.toLocaleDateString('en-IN', { month: 'long' });
-    const year = currentDate.getFullYear();
-    const place = formData.courtName ? formData.courtName.split(' ').pop() : '[City]';
-    
-    return `AFFIDAVIT
+1. That I am the deponent herein and am competent to swear this affidavit.
 
-I, ${formData.clientName || '[Name]'}, son/daughter of ${formData.fatherName || '[Father\'s Name]'}, aged [Age] years, residing at ${formData.address || '[Address]'}, do hereby solemnly affirm and state on oath as under:
+2. That the facts stated herein are true and correct to the best of my knowledge and belief.
 
-1. That I am the Deponent herein and am well acquainted with the facts and circumstances of the present case.
+3. ${f.grounds || 'That I make this affidavit for the purpose of ________.'}
 
-2. That I am a permanent resident of the above-mentioned address and am a law-abiding citizen of India.
+VERIFICATION:
 
-3. That the facts stated herein are true and correct to the best of my knowledge, information, and belief, and nothing material has been concealed therefrom.
+Verified at _________ on this ${new Date().toLocaleDateString('en-IN')} that the contents of the above affidavit are true and correct to the best of my knowledge and belief and nothing material has been concealed therefrom.
 
-4. That ${formData.grounds || '[state the facts/grounds of the affidavit]'}.
+DEPONENT
 
-5. That I am making this affidavit in support of my application/petition filed before the ${formData.courtName || '[Court Name]'} in ${formData.caseNumber || '[Case Number]'}.
+${f.digitalSignature ? `[Digitally Signed]\n${f.clientName || '________'}` : '(Signature of Deponent)'}`
 
-6. That I undertake to produce any documents or evidence as may be required by the Hon'ble Court in support of the averments made herein.
+const generateVakalathnama = (f) => `VAKALATHNAMA
 
+IN THE ${(f.courtName || '________').toUpperCase()}
 
-${digitalSignature ? `(Digitally Signed)\nDEPONENT\n${formData.clientName || '[Name]'}\nDate: ${currentDate.toLocaleDateString('en-IN')}\nTime: ${currentDate.toLocaleTimeString('en-IN')}` : `_____________________________\nDEPONENT\n(${formData.clientName || '[Name]'})`}
+Case No.: ${f.caseNumber || '________'}
 
+${f.clientName || '________'} ……… Plaintiff/Petitioner/Appellant
+VERSUS
+${f.respondentName || '________'} ……… Defendant/Respondent
 
-VERIFICATION
+I/We, ${f.clientName || '________'}, the above named Plaintiff/Petitioner/Appellant, do hereby appoint and retain Advocate _________, Enrollment No. _________ as my/our advocate to appear, act and plead in the above matter before:
 
-Verified at ${place} on this ${day}th day of ${month}, ${year}, that the contents of paragraphs 1 to 6 of the above affidavit are true and correct to the best of my knowledge, information, and belief, and nothing material has been concealed therefrom.
+The ${f.courtName || '________'} and all courts subordinate thereto.
 
+AGREED TERMS:
+1. The advocate shall have the authority to act on behalf of the client in all proceedings.
+2. The fees and charges shall be as mutually agreed.
+3. This Vakalathnama shall remain in force until revoked.
 
-${digitalSignature ? `(Digitally Signed)\nDEPONENT\n${formData.clientName || '[Name]'}\nDate: ${currentDate.toLocaleDateString('en-IN')}\nTime: ${currentDate.toLocaleTimeString('en-IN')}` : `_____________________________\nDEPONENT\n(${formData.clientName || '[Name]'})`}`;
-  };
+Accepted:
 
-  const generateVakalathnama = () => {
-    const currentDate = new Date();
-    const day = currentDate.getDate();
-    const month = currentDate.toLocaleDateString('en-IN', { month: 'long' });
-    const year = currentDate.getFullYear();
-    const place = formData.courtName ? formData.courtName.split(' ').pop() : '[City]';
-    
-    return `VAKALATHNAMA
+Client: ${f.clientName || '________'}
+${f.digitalSignature ? '[Digitally Signed]' : '(Signature)'}
 
-I, ${formData.clientName || '[Client Name]'}, son/daughter of ${formData.fatherName || '[Father\'s Name]'}, aged [Age] years, residing at ${formData.address || '[Address]'}, do hereby appoint and authorize [Advocate Name], Advocate, enrolled with the Bar Council of [State], to appear, act, and plead on my behalf in ${formData.caseNumber || '[Case Number]'} pending before the ${formData.courtName || '[Court Name]'}.
+Date: ${new Date().toLocaleDateString('en-IN')}
+Place: _________`
 
-The said Advocate is hereby authorized to:
+const generateRent = (f) => `RENT AGREEMENT
 
-1. File, present, and argue the case on my behalf;
-2. File applications, petitions, and other documents as may be necessary;
-3. Engage the services of a Senior Advocate if deemed necessary;
-4. Appear for and represent me in all proceedings related to the said case;
-5. Do all acts, deeds, and things necessary for the proper conduct of the case.
+This Rent Agreement is made on ${new Date().toLocaleDateString('en-IN')} at ${f.address || '_________'}.
 
-I hereby declare that I have not appointed any other Advocate to represent me in the said matter, and this Vakalathnama supersedes all previous authorizations, if any.
-
-IN WITNESS WHEREOF, I have hereunto set my hand on this ${day}th day of ${month}, ${year}.
-
-PLACE: ${place}
-DATE: ${currentDate.toLocaleDateString('en-IN')}
-
-
-${digitalSignature ? `(Digitally Signed)                                    (Digitally Signed)\nACCEPTED BY ADVOCATE                                  EXECUTED BY CLIENT\n[Advocate Name]                                       ${formData.clientName || '[Client Name]'}\nDate: ${currentDate.toLocaleDateString('en-IN')}\nTime: ${currentDate.toLocaleTimeString('en-IN')}` : `_____________________________                         _____________________________\nACCEPTED BY ADVOCATE                                  EXECUTED BY CLIENT\n(Sign & Seal)                                         (${formData.clientName || '[Client Name]'})\n[Advocate Name]\nEnrolment No.: [Number]`}`;
-  };
-
-  const generateRentAgreement = () => {
-    const currentDate = new Date();
-    const day = currentDate.getDate();
-    const month = currentDate.toLocaleDateString('en-IN', { month: 'long' });
-    const year = currentDate.getFullYear();
-    
-    return `RENT AGREEMENT
-
-THIS AGREEMENT made on this ${day}th day of ${month}, ${year}
-
-BETWEEN
-
-${formData.clientName || '[Landlord Name]'}, son/daughter of ${formData.fatherName || '[Father\'s Name]'}, residing at ${formData.address || '[Address]'} (hereinafter referred to as "THE LANDLORD" which expression shall unless repugnant to the context or meaning thereof include his/her heirs, executors, administrators, and assigns) of the ONE PART
-
+BETWEEN:
+${f.clientName || '________'} (hereinafter called the "LANDLORD")
 AND
+${f.respondentName || '________'} (hereinafter called the "TENANT")
 
-${formData.respondentName || '[Tenant Name]'}, residing at [Tenant Address] (hereinafter referred to as "THE TENANT" which expression shall unless repugnant to the context or meaning thereof include his/her heirs, executors, administrators, and assigns) of the OTHER PART
+WHEREAS the Landlord is the owner of the property situated at ${f.address || '_________'} and the Tenant has requested the Landlord to let out the said premises on rent.
 
-WHEREAS the Landlord is the absolute owner of the property situated at ${formData.address || '[Property Address]'} (hereinafter referred to as "THE SAID PREMISES").
+NOW THIS AGREEMENT WITNESSETH:
 
-AND WHEREAS the Tenant has approached the Landlord for taking the Said Premises on rent and the Landlord has agreed to let out the Said Premises to the Tenant on the terms and conditions hereinafter appearing.
+1. TERM: The tenancy shall commence from _________ and shall be for a period of 11 (eleven) months.
 
-NOW THIS AGREEMENT WITNESSETH AS FOLLOWS:
+2. RENT: The Tenant shall pay a monthly rent of Rs. _________ payable on or before the 5th of every month.
 
-1. TERM: The tenancy shall commence from [Start Date] and shall continue for a period of [Duration] months/years.
+3. SECURITY DEPOSIT: The Tenant has deposited Rs. _________ as security deposit, refundable at the end of tenancy.
 
-2. RENT: The monthly rent for the Said Premises shall be Rs. [Amount]/- (Rupees [Amount in words] only), payable on or before the [Date] of each month.
+4. MAINTENANCE: The Tenant shall maintain the premises in good condition.
 
-3. SECURITY DEPOSIT: The Tenant has paid a sum of Rs. [Amount]/- (Rupees [Amount in words] only) as security deposit, which shall be refunded at the time of vacating the premises after deducting any dues.
+5. TERMINATION: Either party may terminate this agreement by giving one month's advance notice.
 
-4. MAINTENANCE: The Tenant shall maintain the Said Premises in good condition and shall be responsible for minor repairs.
+${f.grounds ? `ADDITIONAL TERMS:\n${f.grounds}\n\n` : ''}IN WITNESS WHEREOF, the parties have signed this agreement on the date first written above.
 
-5. TERMINATION: Either party may terminate this agreement by giving [Notice Period] days' written notice to the other party.
-
-IN WITNESS WHEREOF the parties have set their hands on the day, month, and year first above written.
-
-
-${digitalSignature ? `(Digitally Signed)                                    (Digitally Signed)\nLANDLORD                                              TENANT\n${formData.clientName || '[Landlord Name]'}           ${formData.respondentName || '[Tenant Name]'}\nDate: ${currentDate.toLocaleDateString('en-IN')}\nTime: ${currentDate.toLocaleTimeString('en-IN')}` : `_____________________________                         _____________________________\nLANDLORD                                              TENANT\n(${formData.clientName || '[Landlord Name]'})         (${formData.respondentName || '[Tenant Name]'})`}
-
+LANDLORD: ${f.clientName || '________'}
+TENANT: ${f.respondentName || '________'}
+${f.digitalSignature ? '\n[Digitally Signed by both parties]' : '\n(Signatures of both parties)'}
 
 WITNESSES:
+1. _________
+2. _________`
 
-1. _____________________                              2. _____________________
-   Name:                                                 Name:
-   Address:                                              Address:`;
-  };
+const generatePetition = (f) => `IN THE HON'BLE ${(f.courtName || 'HIGH COURT OF ________').toUpperCase()}
 
-  const generateWritPetition = () => {
-    return `IN THE ${formData.courtName.toUpperCase() || 'HIGH COURT OF [STATE]'}
-
-WRIT PETITION NO. ${formData.caseNumber || '[Number]/[Year]'}
+WRIT PETITION (CIVIL) NO. _________ OF ${new Date().getFullYear()}
 
 IN THE MATTER OF:
-
-${formData.clientName.toUpperCase() || '[PETITIONER NAME]'}
-                                                                                                    ...PETITIONER
+${f.clientName || '________'} ……… Petitioner
 VERSUS
-
-${formData.respondentName.toUpperCase() || '[RESPONDENT NAME]'}
-                                                                                                    ...RESPONDENT
+${f.respondentName || '________'} ……… Respondent
 
 WRIT PETITION UNDER ARTICLE 226 OF THE CONSTITUTION OF INDIA
 
 TO,
-THE HONOURABLE CHIEF JUSTICE AND HIS COMPANION JUSTICES OF THE ${formData.courtName.toUpperCase() || 'HIGH COURT'}
+THE HON'BLE CHIEF JUSTICE AND HIS COMPANION JUSTICES OF THE ${(f.courtName || 'HIGH COURT OF _________').toUpperCase()}
 
-The humble petition of the Petitioner above named most respectfully showeth:
+THE HUMBLE PETITION OF THE PETITIONER ABOVE NAMED:
 
-1. That the Petitioner is a citizen of India and is aggrieved by the action/inaction of the Respondent, which is arbitrary, illegal, and violative of the fundamental rights guaranteed under the Constitution of India.
+MOST RESPECTFULLY SHOWETH:
 
-2. That the Petitioner has approached this Hon'ble Court seeking the following reliefs:
-   a) Issue a Writ of Mandamus directing the Respondent to ${formData.grounds || '[state the relief sought]'};
-   b) Declare the action of the Respondent as illegal, arbitrary, and unconstitutional;
-   c) Grant such other reliefs as this Hon'ble Court may deem fit.
+1. That this petition is being filed under Article 226 of the Constitution of India for the issuance of an appropriate writ, order or direction.
 
-3. That the Petitioner has no alternative efficacious remedy available and hence has approached this Hon'ble Court under Article 226 of the Constitution of India.
+2. That the petitioner ${f.clientName || '________'} is a citizen of India and is aggrieved by the action/inaction of the respondent.
 
-4. That the cause of action arose on [Date] when ${formData.grounds || '[describe the cause of action]'}.
+3. GROUNDS:
+${f.grounds || '(a) That the action of the respondent is arbitrary and violative of Article 14 of the Constitution.\n(b) That the petitioner has no other efficacious remedy.'}
 
-5. That this Hon'ble Court has territorial jurisdiction to entertain this petition as the cause of action arose within its jurisdiction.
+4. That the petitioner has not filed any other petition before this Hon'ble Court or any other Court on the same cause of action.
 
-PRAYER
+PRAYER:
+In the premises, it is most respectfully prayed that this Hon'ble Court may graciously be pleased to:
+(a) Issue an appropriate writ/order/direction;
+(b) Grant such other relief as this Hon'ble Court may deem fit and proper.
 
-In view of the facts and circumstances stated above, it is most respectfully prayed that this Hon'ble Court may be pleased to:
+AND FOR THIS ACT OF KINDNESS, THE PETITIONER SHALL EVER PRAY.
 
-a) Issue appropriate Writ, Order, or Direction in the nature of Mandamus;
-b) Pass such other orders as this Hon'ble Court may deem fit in the interest of justice.
+Place: _________
+Date: ${new Date().toLocaleDateString('en-IN')}
 
-AND FOR THIS ACT OF KINDNESS, THE PETITIONER SHALL DUTY BOUND FOREVER PRAY.
-${getSignatureBlock('ADVOCATE FOR PETITIONER', 'PETITIONER', formData.clientName || '[Client Name]')}`;
-  };
+${f.clientName || '________'}
+(Through Counsel)
 
-  // Handle form input changes
-  const handleInputChange = (field, value) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
-  };
+${f.digitalSignature ? `[Digitally Signed]\nAdvocate: ________\nBar Council ID: ________` : 'Advocate for the Petitioner'}`
 
-  // Generate document
+const generators = { bail: generateBail, affidavit: generateAffidavit, vakalathnama: generateVakalathnama, rent: generateRent, petition: generatePetition }
+
+/* ───────── Component ───────── */
+export default function TemplateBuilder() {
+  const [template, setTemplate] = useState('bail')
+  const [fields, setFields] = useState({ clientName: '', respondentName: '', courtName: '', caseNumber: '', grounds: '', address: '', fatherName: '', digitalSignature: false })
+  const [output, setOutput] = useState('')
+  const [generating, setGenerating] = useState(false)
+  const [toast, setToast] = useState({ open: false, msg: '', sev: 'success' })
+
+  const set = (k, v) => setFields(p => ({ ...p, [k]: v }))
+
   const handleGenerate = () => {
-    if (!templateType) {
-      setSnackbar({ open: true, message: 'Please select a template type', severity: 'error' });
-      return;
-    }
+    setGenerating(true)
+    setTimeout(() => { setOutput(generators[template](fields)); setGenerating(false) }, 800)
+  }
 
-    if (!formData.clientName.trim()) {
-      setSnackbar({ open: true, message: 'Client Name is required', severity: 'error' });
-      return;
-    }
-
-    setIsGenerating(true);
-
-    // Simulate AI processing
-    setTimeout(() => {
-      let text = '';
-      switch (templateType) {
-        case 'bail':
-          text = generateBailApplication();
-          break;
-        case 'affidavit':
-          text = generateAffidavit();
-          break;
-        case 'vakalathnama':
-          text = generateVakalathnama();
-          break;
-        case 'rent':
-          text = generateRentAgreement();
-          break;
-        case 'petition':
-          text = generateWritPetition();
-          break;
-        default:
-          text = 'Please select a valid template.';
-      }
-      setGeneratedText(text);
-      setIsGenerating(false);
-      setSnackbar({ open: true, message: 'Document generated successfully!', severity: 'success' });
-    }, 1500);
-  };
-
-  // Copy to clipboard
-  const handleCopy = () => {
-    navigator.clipboard.writeText(generatedText);
-    setSnackbar({ open: true, message: 'Document copied to clipboard!', severity: 'success' });
-  };
-
-  // Download as text file
-  const handleDownload = () => {
-    const element = document.createElement('a');
-    const file = new Blob([generatedText], { type: 'text/plain' });
-    element.href = URL.createObjectURL(file);
-    element.download = `${templateType}_${Date.now()}.txt`;
-    document.body.appendChild(element);
-    element.click();
-    document.body.removeChild(element);
-    setSnackbar({ open: true, message: 'Document downloaded!', severity: 'success' });
-  };
-
-  const handleSave = () => {
-    setSnackbar({ open: true, message: 'Document saved to docket!', severity: 'success' });
-  };
+  const copy = () => { navigator.clipboard.writeText(output); setToast({ open: true, msg: 'Copied', sev: 'success' }) }
+  const download = () => {
+    const b = new Blob([output], { type: 'text/plain' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(b)
+    a.download = `${template}-${Date.now()}.txt`
+    a.click()
+    setToast({ open: true, msg: 'Downloaded', sev: 'success' })
+  }
 
   return (
-    <Box sx={{ bgcolor: '#f5f5f5', minHeight: '100vh' }}>
-      {/* Header */}
-      <Box sx={{ bgcolor: 'white', borderBottom: '1px solid #e0e0e0', px: 4, py: 3 }}>
-        <Box display="flex" alignItems="center" gap={1.5} mb={0.5}>
-          <AIIcon sx={{ fontSize: 32, color: '#1976d2' }} />
-          <Typography variant="h4" fontWeight="600">
-            AI Template Builder
-          </Typography>
-        </Box>
-        <Typography variant="body2" color="text.secondary">
-          Generate professional legal documents using AI-powered templates
-        </Typography>
-      </Box>
+    <Box>
+      <SectionHeader label="Drafting" title="Legal Template Builder" />
 
-      {/* Main Grid Layout */}
-      <Grid container sx={{ height: 'calc(100vh - 100px)' }}>
-        {/* Left Column - Control Panel (30%) */}
-        <Grid item xs={12} md={3.5} sx={{ borderRight: '1px solid #e0e0e0', bgcolor: 'white' }}>
-          <Box sx={{ p: 3, height: '100%', overflow: 'auto' }}>
-            <Typography variant="h6" fontWeight="600" gutterBottom sx={{ mb: 3 }}>
-              Document Configuration
-            </Typography>
-
-            {/* Template Selector */}
-            <TextField
-              select
-              fullWidth
-              label="Select Document Template *"
-              value={templateType}
-              onChange={(e) => setTemplateType(e.target.value)}
-              sx={{ mb: 3 }}
-              size="small"
-            >
-              {templates.map((template) => (
-                <MenuItem key={template.value} value={template.value}>
-                  {template.label}
-                </MenuItem>
+      <Grid container spacing={2}>
+        {/* Left — Controls */}
+        <Grid item xs={12} md={5}>
+          {/* Template Selector */}
+          <GlassCard sx={{ p: 2, mb: 2 }} delay={0.1}>
+            <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', fontWeight: 700, color: C.text, mb: 1.5 }}>Template Type</Typography>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+              {TEMPLATES.map(t => (
+                <Box key={t.id} onClick={() => setTemplate(t.id)} sx={{
+                  px: 1.5, py: 0.7, borderRadius: '10px', cursor: 'pointer',
+                  bgcolor: template === t.id ? C.violetBg : C.surface,
+                  border: `1px solid ${template === t.id ? `${C.p2}50` : 'transparent'}`,
+                  display: 'flex', alignItems: 'center', gap: 0.6, transition: 'all 0.2s',
+                  '&:hover': { bgcolor: C.surfaceH },
+                }}>
+                  <Box sx={{ color: template === t.id ? C.p2 : C.text3 }}>{t.icon}</Box>
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.72rem', fontWeight: 600, color: template === t.id ? C.p2 : C.text2 }}>{t.label}</Typography>
+                </Box>
               ))}
-            </TextField>
+            </Box>
+          </GlassCard>
 
-            {/* Dynamic Form Fields */}
-            {templateType && (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-                <TextField
-                  fullWidth
-                  label="Client Name *"
-                  value={formData.clientName}
-                  onChange={(e) => handleInputChange('clientName', e.target.value)}
-                  placeholder="Enter client's full name"
-                  size="small"
-                  required
-                />
-
-                {(templateType === 'bail' || templateType === 'rent' || templateType === 'petition') && (
-                  <TextField
-                    fullWidth
-                    label="Respondent Name"
-                    value={formData.respondentName}
-                    onChange={(e) => handleInputChange('respondentName', e.target.value)}
-                    placeholder="Enter respondent's name"
-                    size="small"
-                  />
-                )}
-
-                {(templateType === 'affidavit' || templateType === 'vakalathnama' || templateType === 'rent') && (
-                  <TextField
-                    fullWidth
-                    label="Father's Name"
-                    value={formData.fatherName}
-                    onChange={(e) => handleInputChange('fatherName', e.target.value)}
-                    placeholder="Enter father's name"
-                    size="small"
-                  />
-                )}
-
-                {templateType !== 'rent' && (
-                  <TextField
-                    fullWidth
-                    label="Court Name"
-                    value={formData.courtName}
-                    onChange={(e) => handleInputChange('courtName', e.target.value)}
-                    placeholder="e.g., High Court of Kerala"
-                    size="small"
-                  />
-                )}
-
-                {templateType !== 'rent' && (
-                  <TextField
-                    fullWidth
-                    label="Case Number"
-                    value={formData.caseNumber}
-                    onChange={(e) => handleInputChange('caseNumber', e.target.value)}
-                    placeholder="e.g., CRL.MC 1234/2026"
-                    size="small"
-                  />
-                )}
-
-                <TextField
-                  fullWidth
-                  label="Address"
-                  value={formData.address}
-                  onChange={(e) => handleInputChange('address', e.target.value)}
-                  placeholder="Enter full address"
-                  multiline
-                  rows={2}
-                  size="small"
-                />
-
-                <TextField
-                  fullWidth
-                  label={templateType === 'bail' ? 'Grounds for Bail' : 'Reason/Grounds'}
-                  value={formData.grounds}
-                  onChange={(e) => handleInputChange('grounds', e.target.value)}
-                  placeholder="Enter the grounds or reasons"
-                  multiline
-                  rows={3}
-                  size="small"
-                />
+          {/* Form Fields */}
+          <GlassCard sx={{ p: 2, mb: 2 }} delay={0.15} hover={false}>
+            <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', fontWeight: 700, color: C.text, mb: 1.5 }}>Case Details</Typography>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              <TextField label="Client / Petitioner Name" size="small" fullWidth sx={inputSx} value={fields.clientName} onChange={e => set('clientName', e.target.value)} />
+              <TextField label="Respondent Name" size="small" fullWidth sx={inputSx} value={fields.respondentName} onChange={e => set('respondentName', e.target.value)} />
+              <TextField label="Court Name" size="small" fullWidth sx={inputSx} value={fields.courtName} onChange={e => set('courtName', e.target.value)} />
+              <TextField label="Case Number" size="small" fullWidth sx={inputSx} value={fields.caseNumber} onChange={e => set('caseNumber', e.target.value)} />
+              {(template === 'affidavit') && <TextField label="Father's Name" size="small" fullWidth sx={inputSx} value={fields.fatherName} onChange={e => set('fatherName', e.target.value)} />}
+              {(template === 'rent' || template === 'affidavit') && <TextField label="Address" size="small" fullWidth sx={inputSx} value={fields.address} onChange={e => set('address', e.target.value)} />}
+              <TextField label="Grounds / Special Clauses" size="small" fullWidth multiline rows={3} sx={inputSx} value={fields.grounds} onChange={e => set('grounds', e.target.value)} />
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Typography sx={{ fontFamily: FF, fontSize: '0.78rem', color: C.text2 }}>Digital Signature</Typography>
+                <Switch checked={fields.digitalSignature} onChange={(_, v) => set('digitalSignature', v)}
+                  sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: C.p2 }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: C.p2 } }} />
               </Box>
-            )}
+            </Box>
 
-            {/* Digital Signature Toggle */}
-            {templateType && (
-              <Box sx={{ mt: 3, p: 2, bgcolor: '#f5f5f5', borderRadius: 1 }}>
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={digitalSignature}
-                      onChange={(e) => setDigitalSignature(e.target.checked)}
-                      color="primary"
-                    />
-                  }
-                  label={
-                    <Box>
-                      <Typography variant="body2" fontWeight="600">
-                        Prepare for E-Filing
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        Use digital signatures instead of physical signatures
-                      </Typography>
-                    </Box>
-                  }
-                />
-              </Box>
-            )}
-
-            {/* Generate Button */}
-            <Button
-              fullWidth
-              variant="contained"
-              size="large"
-              onClick={handleGenerate}
-              disabled={!templateType || isGenerating}
-              startIcon={isGenerating ? <CircularProgress size={20} color="inherit" /> : <AIIcon />}
-              sx={{ 
-                mt: 4, 
-                py: 1.5, 
-                fontSize: '1rem', 
-                fontWeight: 'bold',
-                textTransform: 'none'
-              }}
-            >
-              {isGenerating ? 'AI is drafting...' : 'Generate Draft'}
-            </Button>
-          </Box>
+            {/* Generate */}
+            <Box onClick={!generating ? handleGenerate : undefined} sx={{
+              mt: 2, px: 3, py: 1.2, borderRadius: '12px', cursor: 'pointer',
+              background: G.primary, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1,
+              transition: 'all 0.3s', '&:hover': { transform: 'translateY(-1px)' },
+            }}>
+              {generating ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : <AutoAwesome sx={{ fontSize: 18, color: '#fff' }} />}
+              <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', fontWeight: 700, color: '#fff' }}>
+                {generating ? 'Generating…' : 'Generate Document'}
+              </Typography>
+            </Box>
+          </GlassCard>
         </Grid>
 
-        {/* Right Column - Document Preview (70%) */}
-        <Grid item xs={12} md={8.5} sx={{ bgcolor: '#f5f5f5', p: 4, overflow: 'auto' }}>
-          {/* Toolbar */}
-          {generatedText && (
-            <Box sx={{ display: 'flex', gap: 1, mb: 3 }}>
-              <Tooltip title="Copy Text">
-                <IconButton onClick={handleCopy} size="small" sx={{ bgcolor: 'white', '&:hover': { bgcolor: '#f5f5f5' } }}>
-                  <CopyIcon fontSize="small" />
-                </IconButton>
-              </Tooltip>
-              <Tooltip title="Download PDF">
-                <IconButton onClick={handleDownload} size="small" sx={{ bgcolor: 'white', '&:hover': { bgcolor: '#f5f5f5' } }}>
-                  <DownloadIcon fontSize="small" />
-                </IconButton>
-              </Tooltip>
-              <Tooltip title="Save to Docket">
-                <IconButton onClick={handleSave} size="small" sx={{ bgcolor: 'white', '&:hover': { bgcolor: '#f5f5f5' } }}>
-                  <SaveIcon fontSize="small" />
-                </IconButton>
-              </Tooltip>
+        {/* Right — Preview */}
+        <Grid item xs={12} md={7}>
+          <GlassCard sx={{ p: 0 }} delay={0.2} hover={false}>
+            {/* Toolbar */}
+            <Box sx={{ px: 2.5, py: 1.5, borderBottom: `1px solid ${C.glassB}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', fontWeight: 700, color: C.text }}>Document Preview</Typography>
+              {output && (
+                <Box sx={{ display: 'flex', gap: 0.5 }}>
+                  <IconButton onClick={copy} sx={{ color: C.p2 }}><ContentCopy sx={{ fontSize: 16 }} /></IconButton>
+                  <IconButton onClick={download} sx={{ color: C.p2 }}><Download sx={{ fontSize: 16 }} /></IconButton>
+                  <IconButton onClick={() => setToast({ open: true, msg: 'Saved to drafts', sev: 'success' })} sx={{ color: C.p2 }}><Save sx={{ fontSize: 16 }} /></IconButton>
+                </Box>
+              )}
             </Box>
-          )}
 
-          {/* A4 Paper Preview */}
-          <Paper 
-            elevation={3} 
-            sx={{ 
-              width: '100%',
-              maxWidth: '210mm',
-              minHeight: '297mm',
-              mx: 'auto',
-              p: '20mm',
-              bgcolor: 'white',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
-            }}
-          >
-            {/* Empty State */}
-            {!generatedText && !isGenerating && (
-              <Box 
-                sx={{ 
-                  display: 'flex', 
-                  flexDirection: 'column',
-                  alignItems: 'center', 
-                  justifyContent: 'center', 
-                  minHeight: '257mm',
-                  color: 'text.secondary'
-                }}
-              >
-                <DocumentIcon sx={{ fontSize: 80, mb: 2, opacity: 0.2, color: '#bdbdbd' }} />
-                <Typography variant="h6" gutterBottom color="text.secondary">
-                  Select a template to begin
-                </Typography>
-                <Typography variant="body2" textAlign="center" color="text.secondary">
-                  Choose a document type from the left panel,
-                  <br />
-                  fill in the details, and click "Generate Draft".
-                </Typography>
+            {/* Paper */}
+            <Box sx={{ p: 3, display: 'flex', justifyContent: 'center' }}>
+              <Box sx={{
+                width: '100%', maxWidth: 580, minHeight: 700, p: 5, borderRadius: '6px',
+                backgroundColor: '#fefefe', color: '#111', boxShadow: '0 4px 24px rgba(0,0,0,0.25)',
+                fontFamily: `'Times New Roman', serif`, fontSize: '0.85rem', lineHeight: 1.8,
+                whiteSpace: 'pre-wrap', overflowWrap: 'break-word',
+              }}>
+                {output || (
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#bbb' }}>
+                    <Typography sx={{ fontFamily: FF, fontSize: '0.85rem' }}>Select a template and generate to preview</Typography>
+                  </Box>
+                )}
               </Box>
-            )}
-
-            {/* Loading State */}
-            {isGenerating && (
-              <Box 
-                sx={{ 
-                  display: 'flex', 
-                  flexDirection: 'column',
-                  alignItems: 'center', 
-                  justifyContent: 'center', 
-                  minHeight: '257mm'
-                }}
-              >
-                <CircularProgress size={60} sx={{ mb: 3 }} />
-                <Typography variant="h6" color="primary">
-                  AI is drafting...
-                </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                  Please wait while we generate your document
-                </Typography>
-              </Box>
-            )}
-
-            {/* Generated Document */}
-            {generatedText && !isGenerating && (
-              <Box 
-                sx={{ 
-                  fontFamily: '"Times New Roman", Times, serif',
-                  fontSize: '12pt',
-                  lineHeight: 1.8,
-                  whiteSpace: 'pre-wrap',
-                  color: '#000'
-                }}
-              >
-                {generatedText}
-              </Box>
-            )}
-          </Paper>
+            </Box>
+          </GlassCard>
         </Grid>
       </Grid>
 
-      {/* Snackbar Notifications */}
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={3000}
-        onClose={() => setSnackbar({ ...snackbar, open: false })}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert 
-          onClose={() => setSnackbar({ ...snackbar, open: false })} 
-          severity={snackbar.severity}
-          sx={{ width: '100%' }}
-        >
-          {snackbar.message}
-        </Alert>
+      <Snackbar open={toast.open} autoHideDuration={2000} onClose={() => setToast({ ...toast, open: false })} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
+        <Alert severity={toast.sev} sx={{ fontFamily: FF }}>{toast.msg}</Alert>
       </Snackbar>
     </Box>
-  );
-};
-
-export default TemplateBuilder;
+  )
+}

@@ -8,147 +8,35 @@
         "type": "tabs",
         "children": [
           {
-            "id": "1f2a93207398569f",
+            "id": "2297530d473a01da",
             "type": "leaf",
             "state": {
               "type": "markdown",
               "state": {
-                "file": "LAYWERS DETAILS.md",
+                "file": "PROPER PROJECT REPORT.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "LAYWERS DETAILS"
+              "title": "PROPER PROJECT REPORT"
             }
           },
           {
-            "id": "502641d55050025f",
+            "id": "87befab290df2478",
             "type": "leaf",
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Lawyer Registration Requirements.md",
+                "file": "PROJECT_REPORT.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Lawyer Registration Requirements"
-            }
-          },
-          {
-            "id": "9b06bbe6348b75ce",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "ui elements.md",
-                "mode": "source",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "ui elements"
-            }
-          },
-          {
-            "id": "af67a8aa23df35ab",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "1.md",
-                "mode": "source",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "1"
-            }
-          },
-          {
-            "id": "f2401db3fc12fbed",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "2.md",
-                "mode": "source",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "2"
-            }
-          },
-          {
-            "id": "77fed6b54d1efce0",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "3.md",
-                "mode": "source",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "3"
-            }
-          },
-          {
-            "id": "df197668a784a8b0",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "4.md",
-                "mode": "source",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "4"
-            }
-          },
-          {
-            "id": "37a04c84c98830c9",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "5.md",
-                "mode": "source",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "5"
-            }
-          },
-          {
-            "id": "dae258d8d2e08ec7",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "6.md",
-                "mode": "source",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "6"
-            }
-          },
-          {
-            "id": "f988df91b216ba1c",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "laws dataset.md",
-                "mode": "source",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "laws dataset"
+              "title": "PROJECT_REPORT"
             }
           }
         ],
-        "currentTab": 9
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -205,8 +93,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 300,
-    "collapsed": true
+    "width": 300
   },
   "right": {
     "id": "0f8496bac8e79078",
@@ -311,17 +198,21 @@
       "bases:Create new base": false
     }
   },
-  "active": "f988df91b216ba1c",
+  "active": "87befab290df2478",
   "lastOpenFiles": [
+    "PROJECT_REPORT.md",
+    "Untitled",
+    "PROPER PROJECT REPORT.md",
+    "Untitled 1.md",
     "laws dataset.md",
-    "LAYWERS DETAILS.md",
-    "Lawyer Registration Requirements.md",
     "6.md",
     "5.md",
     "4.md",
     "3.md",
     "2.md",
     "1.md",
-    "ui elements.md"
+    "ui elements.md",
+    "Lawyer Registration Requirements.md",
+    "LAYWERS DETAILS.md"
   ]
 }

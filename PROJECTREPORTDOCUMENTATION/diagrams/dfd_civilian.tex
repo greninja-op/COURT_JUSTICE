@@ -1,0 +1,37 @@
+\documentclass[border=10pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric}
+\begin{document}
+\begin{tikzpicture}[
+    entity/.style={rectangle, draw=black, minimum width=3.5cm, minimum height=1.3cm,
+                   font=\large\bfseries, align=center, thick},
+    process/.style={circle, draw=black, minimum size=2.5cm,
+                    font=\normalsize\bfseries, align=center, thick},
+    store/.style={cylinder, draw=black, shape border rotate=90, minimum width=2.5cm,
+                  minimum height=1.2cm, aspect=0.2, font=\normalsize\bfseries, align=center, thick},
+    biarr/.style={{Stealth[length=3mm]}-{Stealth[length=3mm]}, thick},
+]
+    \node[entity] (civ) at (10, 11) {CIVILIAN};
+    \node[process] (p1) at (0, 7)    {LOGIN};
+    \node[process] (p2) at (5, 7)    {FILE\\CASE};
+    \node[process] (p3) at (10, 7)   {TRACK\\CASES};
+    \node[process] (p4) at (15, 7)   {VIEW\\NOTICES};
+    \node[process] (p5) at (20, 7)   {LEGAL\\ASSISTANT};
+    \node[store] (d1) at (0, 3)      {USERS};
+    \node[store] (d2) at (5, 3)      {CASES};
+    \node[store] (d3) at (10, 3)     {EVIDENCE};
+    \node[store] (d4) at (15, 3)     {NOTICES};
+    \node[store] (d5) at (20, 3)     {AI SERVICE};
+    \draw[biarr] (civ) -- (p1);
+    \draw[biarr] (civ) -- (p2);
+    \draw[biarr] (civ) -- (p3);
+    \draw[biarr] (civ) -- (p4);
+    \draw[biarr] (civ) -- (p5);
+    \draw[biarr] (p1) -- (d1);
+    \draw[biarr] (p2) -- (d2);
+    \draw[biarr] (p2.south east) -- (d3.north west);
+    \draw[biarr] (p3) -- (d2);
+    \draw[biarr] (p4) -- (d4);
+    \draw[biarr] (p5) -- (d5);
+\end{tikzpicture}
+\end{document}

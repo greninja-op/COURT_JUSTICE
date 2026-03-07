@@ -1,131 +1,106 @@
 import { useState, useEffect } from 'react'
 import {
-  Box, Typography, Paper, Table, TableBody, TableCell,
-  TableContainer, TableHead, TableRow, TextField, InputAdornment, Chip
+  Box, Typography, Table, TableHead, TableBody, TableRow, TableCell, TextField
 } from '@mui/material'
-import { Search as SearchIcon } from '@mui/icons-material'
+import { Search } from '@mui/icons-material'
 import api from '../../api/axios'
+import { C, G, FF, MONO, GlassCard, SectionHeader, StatusBadge, tableHeaderSx, tableCellSx } from './adminTheme'
+
+const inputSx = {
+  '& .MuiOutlinedInput-root': {
+    fontFamily: FF, fontSize: '0.82rem', color: C.text, borderRadius: '12px', bgcolor: C.surface,
+    '& fieldset': { borderColor: C.glassB }, '&:hover fieldset': { borderColor: `${C.p2}50` },
+    '&.Mui-focused fieldset': { borderColor: C.p2 },
+  },
+  '& .MuiInputLabel-root': { fontFamily: FF, fontSize: '0.78rem', color: C.text3 },
+  '& .MuiInputLabel-root.Mui-focused': { color: C.p2 },
+}
 
 export default function AuditLogs() {
   const [logs, setLogs] = useState([])
-  const [filteredLogs, setFilteredLogs] = useState([])
-  const [searchTerm, setSearchTerm] = useState('')
+  const [filtered, setFiltered] = useState([])
+  const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
 
+  useEffect(() => { fetchLogs() }, [])
   useEffect(() => {
-    fetchAuditLogs()
-  }, [])
+    if (!search) { setFiltered(logs); return }
+    const q = search.toLowerCase()
+    setFiltered(logs.filter(l => l.action?.toLowerCase().includes(q) || l.user_name?.toLowerCase().includes(q) || l.target_id?.toString().includes(q)))
+  }, [search, logs])
 
-  useEffect(() => {
-    if (searchTerm) {
-      const filtered = logs.filter(log =>
-        log.action.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        log.user_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        log.target_id?.toString().includes(searchTerm)
-      )
-      setFilteredLogs(filtered)
-    } else {
-      setFilteredLogs(logs)
-    }
-  }, [searchTerm, logs])
-
-  const fetchAuditLogs = async () => {
-    try {
-      const response = await api.get('/admin/audit-logs')
-      setLogs(response.data.logs || [])
-      setFilteredLogs(response.data.logs || [])
-    } catch (error) {
-      console.error('Error fetching audit logs:', error)
-    } finally {
-      setLoading(false)
-    }
+  const fetchLogs = async () => {
+    try { const r = await api.get('/admin/audit-logs'); setLogs(r.data.logs || []); setFiltered(r.data.logs || []) }
+    catch { /* ignore */ }
+    finally { setLoading(false) }
   }
 
-  const getActionColor = (action) => {
-    if (action.includes('CREATE') || action.includes('UPLOAD')) return 'success'
-    if (action.includes('UPDATE') || action.includes('MODIFY')) return 'warning'
-    if (action.includes('DELETE') || action.includes('REMOVE')) return 'error'
-    return 'default'
+  const actionColor = (a) => {
+    if (a?.includes('CREATE') || a?.includes('UPLOAD')) return { c: C.green, bg: C.greenBg }
+    if (a?.includes('UPDATE') || a?.includes('MODIFY')) return { c: C.amber, bg: C.amberBg }
+    if (a?.includes('DELETE') || a?.includes('REMOVE')) return { c: C.red, bg: C.redBg }
+    return { c: C.text3, bg: C.surface }
   }
 
   return (
     <Box>
-      <Typography variant="h4" gutterBottom>
-        Audit Logs
-      </Typography>
-      <Typography variant="body2" color="text.secondary" gutterBottom sx={{ mb: 3 }}>
-        Security trail of all system activities
-      </Typography>
+      <SectionHeader label="Security" title="Audit Logs" />
 
-      <Paper elevation={2} sx={{ p: 3 }}>
-        <TextField
-          fullWidth
-          placeholder="Search by action, user, or case ID..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          sx={{ mb: 3 }}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon />
-              </InputAdornment>
-            ),
-          }}
-        />
+      {/* Search */}
+      <GlassCard sx={{ p: 2, mb: 2 }} delay={0.1} hover={false}>
+        <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
+          <Search sx={{ fontSize: 18, color: C.text3 }} />
+          <TextField fullWidth size="small" placeholder="Search by action, user, or case ID…" value={search} onChange={e => setSearch(e.target.value)} sx={inputSx} />
+        </Box>
+      </GlassCard>
 
-        <TableContainer>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell>Timestamp</TableCell>
-                <TableCell>User</TableCell>
-                <TableCell>Role</TableCell>
-                <TableCell>Action</TableCell>
-                <TableCell>Target</TableCell>
-                <TableCell>IP Address</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {loading ? (
-                <TableRow>
-                  <TableCell colSpan={6} align="center">Loading...</TableCell>
-                </TableRow>
-              ) : filteredLogs.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} align="center">
-                    <Box sx={{ py: 4 }}>
-                      <Typography variant="body1" color="text.secondary">
-                        {searchTerm ? 'No logs found matching your search' : 'No audit logs yet'}
-                      </Typography>
-                    </Box>
+      {/* Table */}
+      <GlassCard sx={{ p: 0 }} delay={0.15} hover={false}>
+        <Table>
+          <TableHead>
+            <TableRow>
+              {['Timestamp', 'User', 'Role', 'Action', 'Target', 'IP Address'].map(h => (
+                <TableCell key={h} sx={tableHeaderSx}>{h}</TableCell>
+              ))}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {loading ? (
+              <TableRow><TableCell colSpan={6} sx={{ ...tableCellSx, textAlign: 'center', color: C.text3 }}>Loading…</TableCell></TableRow>
+            ) : filtered.length === 0 ? (
+              <TableRow><TableCell colSpan={6} sx={{ ...tableCellSx, textAlign: 'center', color: C.text3, py: 4 }}>
+                {search ? 'No logs matching your search' : 'No audit logs yet'}
+              </TableCell></TableRow>
+            ) : filtered.map(l => {
+              const ac = actionColor(l.action)
+              return (
+                <TableRow key={l.id} sx={{ '&:hover': { bgcolor: C.surfaceH } }}>
+                  <TableCell sx={tableCellSx}>
+                    <Typography sx={{ fontFamily: MONO, fontSize: '0.68rem', color: C.text3 }}>
+                      {l.timestamp ? new Date(l.timestamp).toLocaleString() : 'N/A'}
+                    </Typography>
+                  </TableCell>
+                  <TableCell sx={tableCellSx}>
+                    <Typography sx={{ fontFamily: FF, fontSize: '0.78rem', fontWeight: 600, color: C.text }}>{l.user_name || 'Unknown'}</Typography>
+                  </TableCell>
+                  <TableCell sx={tableCellSx}>
+                    <StatusBadge label={l.user_role || 'SYSTEM'} color={C.text3} bg={C.surface} />
+                  </TableCell>
+                  <TableCell sx={tableCellSx}>
+                    <StatusBadge label={l.action} color={ac.c} bg={ac.bg} />
+                  </TableCell>
+                  <TableCell sx={tableCellSx}>
+                    <Typography sx={{ fontFamily: FF, fontSize: '0.72rem', color: C.text3 }}>{l.target_id || 'N/A'}</Typography>
+                  </TableCell>
+                  <TableCell sx={tableCellSx}>
+                    <Typography sx={{ fontFamily: MONO, fontSize: '0.68rem', color: C.text3 }}>{l.ip_address || 'N/A'}</Typography>
                   </TableCell>
                 </TableRow>
-              ) : (
-                filteredLogs.map((log) => (
-                  <TableRow key={log.id} hover>
-                    <TableCell>
-                      {new Date(log.timestamp).toLocaleString()}
-                    </TableCell>
-                    <TableCell>{log.user_name || 'Unknown'}</TableCell>
-                    <TableCell>
-                      <Chip label={log.user_role} size="small" />
-                    </TableCell>
-                    <TableCell>
-                      <Chip 
-                        label={log.action} 
-                        size="small" 
-                        color={getActionColor(log.action)}
-                      />
-                    </TableCell>
-                    <TableCell>{log.target_id || 'N/A'}</TableCell>
-                    <TableCell>{log.ip_address || 'N/A'}</TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </Paper>
+              )
+            })}
+          </TableBody>
+        </Table>
+      </GlassCard>
     </Box>
   )
 }

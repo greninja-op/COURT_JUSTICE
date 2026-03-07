@@ -1,0 +1,159 @@
+\chapter{Implementation}
+
+\section{Backend Implementation}
+
+\subsection{Server Setup}
+
+The backend server is built on Express.js with middleware for CORS, JSON parsing, and URL-encoded data. The entry point (\texttt{server.js}) registers nine route groups and includes health check and database test endpoints.
+
+\begin{lstlisting}[language=JavaScript, caption={Server Initialization (server.js)}, label={lst:server}]
+const app = express();
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Route Registration
+app.use('/api/auth', require('./routes/authRoutes'));
+app.use('/api/cases', require('./routes/caseRoutes'));
+app.use('/api/judge', require('./routes/judge'));
+app.use('/api/admin', require('./routes/admin'));
+app.use('/api/ai', require('./routes/ai'));
+\end{lstlisting}
+
+\subsection{Authentication Module}
+
+Authentication uses a controller-based architecture with three operations:
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Civilian Registration:} Validates uniqueness, hashes password with bcrypt (10 rounds), inserts user with \texttt{is\_verified=TRUE}, returns JWT.
+    \item \textbf{Lawyer Registration:} Uses PostgreSQL transactions---creates user (\texttt{is\_verified=FALSE}), inserts \texttt{lawyer\_stats} row, commits atomically. Requires admin approval.
+    \item \textbf{Login:} Queries user by email, compares password via \texttt{bcrypt.compare()}, generates JWT with \texttt{\{id, role\}} payload (30-day expiry).
+\end{enumerate}
+
+\textbf{JWT Middleware} extracts the token from the \texttt{Authorization: Bearer <token>} header, verifies it, and attaches decoded payload to \texttt{req.user}. The \texttt{authorize()} middleware accepts allowed roles for RBAC.
+
+\subsection{Case Management Module}
+
+The case controller implements eight operations:
+
+\begin{itemize}[leftmargin=*]
+    \item \texttt{fileCase()} -- Accepts multipart form with PDF via multer (memory storage), computes SHA-256 hash, uploads to MinIO bucket \texttt{case-files}, generates CNR number (\texttt{KL-HC-YYYY-NNNNNN}), inserts case and evidence records.
+    \item \texttt{getUserCases()} -- Returns user's cases with subquery for next hearing date.
+    \item \texttt{getCaseDetails()} -- Joins cases with users (lawyer, judge names), fetches hearings, latest updates, and document count with security check.
+    \item \texttt{fileLawyerCase()} -- Lawyer-specific filing with vakalathnama PDF, case type selection, and urgency flag.
+\end{itemize}
+
+\subsection{Judge Decision Engine}
+
+The judge controller implements smart case processing:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Smart Scheduling:} \texttt{findNextAvailableHearingDate()} searches forward from 30 days, skipping weekends and dates with $\geq$10 scheduled hearings, up to 365 days.
+    \item \textbf{Sequential Numbering:} \texttt{getNextDiaryNumber()} uses PostgreSQL row-level locking via \texttt{INSERT...ON CONFLICT DO UPDATE} on the counters table for race-condition-safe sequential diary numbers.
+    \item \textbf{Case Decision:} \texttt{makeCaseDecision()} runs within a database transaction---accepts or rejects cases, updates status, creates hearings (if accepted), generates notices for filer and respondent.
+\end{itemize}
+
+\subsection{Admin Module}
+
+The admin controller provides system oversight:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{System Statistics:} Aggregated user counts by role, case counts by status, storage usage, and verified/pending lawyers.
+    \item \textbf{User Management:} Filterable user listing with dynamic query building (role, verification status, search).
+    \item \textbf{Lawyer Verification:} Approve (set \texttt{is\_verified=TRUE}) or reject (delete account) with audit logging.
+    \item \textbf{Judge Creation:} Admin creates judge accounts with employee ID, court hall number, and password validation ($\geq$8 characters).
+    \item \textbf{Audit Logging:} All admin actions create JSONB audit entries with user details, IP address, and user agent.
+\end{itemize}
+
+\subsection{AI Integration Layer}
+
+Six AI proxy routes forward requests from the Node.js backend to the Python FastAPI service:
+
+\begin{table}[H]
+\centering
+\caption{AI Service Endpoints}
+\label{tab:ai-endpoints}
+\begin{tabularx}{\textwidth}{|l|l|X|}
+\hline
+\textbf{Endpoint} & \textbf{Timeout} & \textbf{Function} \\
+\hline
+POST /api/ai/chat & 30s & Legal assistant chatbot via Qwen 2.5 \\
+\hline
+POST /api/ai/ocr-scan & 60s & Document OCR via EasyOCR \\
+\hline
+POST /api/ai/generate-petition & 60s & AI petition generation with PDF output \\
+\hline
+POST /api/ai/generate-template & 60s & Legal document template builder \\
+\hline
+POST /api/ai/summarize-case & 60s & Case summarization for judges \\
+\hline
+GET /api/ai/health & 5s & AI service connectivity check \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Frontend Implementation}
+
+\subsection{Application Architecture}
+
+The React frontend uses \texttt{App.jsx} as the root component with React Router v6 for client-side routing. It defines four nested route groups with layout wrappers:
+
+\begin{itemize}[leftmargin=*]
+    \item \texttt{/civilian/*} -- \texttt{CivilianLayout} with 8 sub-routes (dashboard, file-case, my-cases, notices, legal-assistant, petition-builder, profile)
+    \item \texttt{/judge/*} -- \texttt{JudgeLayout} with 7 sub-routes (dashboard, new-filings, active-cases, write-judgment, case-summarizer, calendar, profile)
+    \item \texttt{/lawyer/*} -- \texttt{LawyerLayout} with 8 sub-routes (dashboard, docket, file-case, clients, calendar, ocr-scanner, template-builder, profile)
+    \item \texttt{/admin/*} -- \texttt{AdminLayout} with 7 sub-routes (dashboard, users, pending-lawyers, create-judge, court-settings, audit-logs, settings)
+\end{itemize}
+
+\subsection{Protected Routes}
+
+The \texttt{ProtectedRoute} component checks for a valid JWT token in localStorage and verifies the user's role against \texttt{allowedRoles}. Unauthorized users are redirected to \texttt{/login}.
+
+\subsection{API Bridge}
+
+An Axios instance (\texttt{src/api/axios.js}) provides automatic token attachment via request interceptors and debug logging via response interceptors:
+
+\begin{lstlisting}[language=JavaScript, caption={API Bridge Configuration}, label={lst:api}]
+const api = axios.create({
+    baseURL: 'http://localhost:3000/api',
+});
+api.interceptors.request.use((config) => {
+    const token = localStorage.getItem('token');
+    if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+});
+\end{lstlisting}
+
+\subsection{Key Frontend Pages}
+
+\begin{table}[H]
+\centering
+\caption{Frontend Pages by Role}
+\label{tab:pages}
+\begin{tabularx}{\textwidth}{|l|l|X|}
+\hline
+\textbf{Role} & \textbf{Page Count} & \textbf{Key Pages} \\
+\hline
+Civilian & 9 & Dashboard, FileCase, MyCases, CaseDetails, Notices, LegalAssistant, PetitionBuilder, Profile \\
+\hline
+Lawyer & 10 & Dashboard, Docket, FileNewCase, Clients, Calendar, OCRScanner, TemplateBuilder, LawyerProfile \\
+\hline
+Judge & 9 & Dashboard, NewFilings, Courtroom, WriteJudgment, CaseSummarizer, JudgeCalendar, JudgeProfile \\
+\hline
+Admin & 11 & Dashboard, UserManagement, PendingLawyers, CreateJudge, CourtSettings, AuditLogs, Settings \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Database Implementation}
+
+The PostgreSQL schema enforces data integrity through:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{CHECK Constraints:} Role validation (\texttt{CIVILIAN, LAWYER, JUDGE, ADMIN}), case status validation (\texttt{FILED, HEARING, VERDICT\_PENDING, DISPOSED, CLOSED}), outcome validation, and notice type validation.
+    \item \textbf{Foreign Keys:} Cascading deletes on hearings, evidence, and notices. Self-referential FK for \texttt{linked\_lawyer\_id}.
+    \item \textbf{Performance Indexes:} 12 indexes on frequently queried columns including CNR number, case status, lawyer/judge IDs, hearing dates, and evidence case IDs.
+    \item \textbf{Partial Index:} \texttt{idx\_cases\_urgent} uses \texttt{WHERE is\_urgent = TRUE} for efficient urgent case queries.
+\end{itemize}

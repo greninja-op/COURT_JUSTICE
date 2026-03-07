@@ -1,17 +1,18 @@
 import { useState, useEffect } from 'react'
 import {
-  Box, Typography, Paper, Grid, Button, TextField, Chip,
-  List, ListItem, ListItemButton, ListItemText, Divider,
-  Dialog, DialogTitle, DialogContent, DialogActions, Alert,
-  Skeleton, CircularProgress, Snackbar
+  Box, Typography, Grid, Skeleton, CircularProgress,
+  Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField,
+  Snackbar, Alert,
 } from '@mui/material'
 import {
   Description as DocIcon,
   CheckCircle as AdmitIcon,
   Cancel as DismissIcon,
-  Gavel as GavelIcon
+  Gavel as GavelIcon,
+  AccessTime, FiberManualRecord,
 } from '@mui/icons-material'
 import api from '../../api/axios'
+import { C, G, FF, MONO, GlassCard, SectionHeader, StatusBadge } from './judgeTheme'
 
 export default function NewFilings() {
   const [filings, setFilings] = useState([])
@@ -24,16 +25,12 @@ export default function NewFilings() {
   const [processing, setProcessing] = useState(false)
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' })
 
-  // Fetch pending cases on mount
-  useEffect(() => {
-    fetchPendingCases()
-  }, [])
+  useEffect(() => { fetchPendingCases() }, [])
 
   const fetchPendingCases = async () => {
     try {
       setLoading(true)
       const response = await api.get('/api/judge/pending')
-      
       if (response.data.success) {
         setFilings(response.data.cases)
         if (response.data.cases.length > 0 && !selectedFiling) {
@@ -41,7 +38,6 @@ export default function NewFilings() {
         }
       }
     } catch (err) {
-      console.error('Failed to fetch pending cases:', err)
       setError(err.response?.data?.message || 'Failed to load pending cases')
     } finally {
       setLoading(false)
@@ -50,454 +46,308 @@ export default function NewFilings() {
 
   const handleAdmitCase = async () => {
     if (!selectedFiling) return
-
     try {
       setProcessing(true)
-      const response = await api.patch(`/api/judge/${selectedFiling.id}/decision`, {
-        decision: 'ACCEPT'
-      })
-
+      const response = await api.patch(`/api/judge/${selectedFiling.id}/decision`, { decision: 'ACCEPT' })
       if (response.data.success) {
         const { diary_number, hearing_date } = response.data.case
-        
-        setSnackbar({
-          open: true,
-          message: `Case admitted! Diary Number: ${diary_number}, Hearing: ${hearing_date}`,
-          severity: 'success'
-        })
-
-        // Remove case from list
-        const updatedFilings = filings.filter(f => f.id !== selectedFiling.id)
-        setFilings(updatedFilings)
-        setSelectedFiling(updatedFilings[0] || null)
+        setSnackbar({ open: true, message: `Case admitted! Diary Number: ${diary_number}, Hearing: ${hearing_date}`, severity: 'success' })
+        const updated = filings.filter(f => f.id !== selectedFiling.id)
+        setFilings(updated)
+        setSelectedFiling(updated[0] || null)
         setAdmitDialog(false)
       }
     } catch (err) {
-      console.error('Failed to admit case:', err)
-      setSnackbar({
-        open: true,
-        message: err.response?.data?.message || 'Failed to admit case',
-        severity: 'error'
-      })
-    } finally {
-      setProcessing(false)
-    }
+      setSnackbar({ open: true, message: err.response?.data?.message || 'Failed to admit case', severity: 'error' })
+    } finally { setProcessing(false) }
   }
 
   const handleDismissCase = async () => {
     if (!selectedFiling || !rejectionReason.trim()) {
-      setSnackbar({
-        open: true,
-        message: 'Please provide a rejection reason',
-        severity: 'error'
-      })
+      setSnackbar({ open: true, message: 'Please provide a rejection reason', severity: 'error' })
       return
     }
-
     try {
       setProcessing(true)
-      const response = await api.patch(`/api/judge/${selectedFiling.id}/decision`, {
-        decision: 'REJECT',
-        rejection_reason: rejectionReason
-      })
-
+      const response = await api.patch(`/api/judge/${selectedFiling.id}/decision`, { decision: 'REJECT', rejection_reason: rejectionReason })
       if (response.data.success) {
-        setSnackbar({
-          open: true,
-          message: 'Case dismissed successfully',
-          severity: 'success'
-        })
-
-        // Remove case from list
-        const updatedFilings = filings.filter(f => f.id !== selectedFiling.id)
-        setFilings(updatedFilings)
-        setSelectedFiling(updatedFilings[0] || null)
+        setSnackbar({ open: true, message: 'Case dismissed successfully', severity: 'success' })
+        const updated = filings.filter(f => f.id !== selectedFiling.id)
+        setFilings(updated)
+        setSelectedFiling(updated[0] || null)
         setDismissDialog(false)
         setRejectionReason('')
       }
     } catch (err) {
-      console.error('Failed to dismiss case:', err)
-      setSnackbar({
-        open: true,
-        message: err.response?.data?.message || 'Failed to dismiss case',
-        severity: 'error'
-      })
-    } finally {
-      setProcessing(false)
-    }
+      setSnackbar({ open: true, message: err.response?.data?.message || 'Failed to dismiss case', severity: 'error' })
+    } finally { setProcessing(false) }
+  }
+
+  /* ── glass input style ── */
+  const glassInputSx = {
+    '& .MuiOutlinedInput-root': {
+      fontFamily: FF, color: C.text, bgcolor: C.surface, borderRadius: '14px',
+      '& fieldset': { borderColor: C.glassB },
+      '&:hover fieldset': { borderColor: C.p2 + '60' },
+      '&.Mui-focused fieldset': { borderColor: C.p2 },
+    },
+    '& .MuiInputLabel-root': { fontFamily: FF, color: C.text3, '&.Mui-focused': { color: C.p2 } },
+  }
+
+  /* ── glass dialog style ── */
+  const dialogPaperSx = {
+    bgcolor: C.bg2, borderRadius: '20px', border: `1px solid ${C.glassB}`,
+    backgroundImage: 'none', color: C.text,
   }
 
   return (
     <Box>
-      {/* Header */}
-      <Box sx={{ mb: 3 }}>
-        <Typography variant="h4" sx={{ color: 'error.main', fontWeight: 600 }}>
-          New Filings - Judge's Inbox
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          Review and admit newly filed petitions
-        </Typography>
-      </Box>
+      <SectionHeader label="Judge's Inbox" title="New Filings" />
 
-      {/* Error Alert */}
+      {/* Error */}
       {error && (
-        <Alert severity="error" sx={{ mb: 3 }} onClose={() => setError(null)}>
-          {error}
-        </Alert>
+        <GlassCard sx={{ p: 2, mb: 3, border: `1px solid ${C.red}30` }}>
+          <Typography sx={{ fontFamily: FF, fontSize: '0.85rem', color: C.red }}>{error}</Typography>
+        </GlassCard>
       )}
 
-      {/* Empty State */}
+      {/* Empty state */}
       {!loading && filings.length === 0 && (
-        <Paper elevation={3} sx={{ p: 6, textAlign: 'center' }}>
-          <GavelIcon sx={{ fontSize: 80, color: 'grey.400', mb: 2 }} />
-          <Typography variant="h6" color="text.secondary">
-            No Pending Filings
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            All cases have been reviewed
-          </Typography>
-        </Paper>
+        <GlassCard sx={{ p: 6, textAlign: 'center' }}>
+          <GavelIcon sx={{ fontSize: 80, color: C.text3, mb: 2 }} />
+          <Typography sx={{ fontFamily: FF, fontSize: '1.1rem', color: C.text2, mb: 0.5 }}>No Pending Filings</Typography>
+          <Typography sx={{ fontFamily: FF, fontSize: '0.8rem', color: C.text3 }}>All cases have been reviewed</Typography>
+        </GlassCard>
       )}
 
-      {/* Master-Detail Layout */}
+      {/* Master-Detail */}
       {(loading || filings.length > 0) && (
         <Grid container spacing={3}>
-          {/* Left Sidebar - Filing List */}
+          {/* ── Left: Filing list ── */}
           <Grid item xs={12} md={4}>
-            <Paper elevation={3} sx={{ height: '75vh', display: 'flex', flexDirection: 'column' }}>
-              {/* Header */}
-              <Box sx={{ p: 2, bgcolor: 'grey.100', borderBottom: 1, borderColor: 'divider' }}>
-                <Typography variant="h6" fontWeight="bold">
-                  Pending Filings ({loading ? '...' : filings.length})
+            <GlassCard sx={{ height: '75vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+              <Box sx={{ p: 2, borderBottom: `1px solid ${C.glassB}` }}>
+                <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', fontWeight: 700, color: C.text, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  Pending ({loading ? '…' : filings.length})
                 </Typography>
               </Box>
 
-              {/* Scrollable List */}
-              <Box sx={{ flexGrow: 1, overflow: 'auto' }}>
+              <Box sx={{ flexGrow: 1, overflow: 'auto', '&::-webkit-scrollbar': { width: 4 }, '&::-webkit-scrollbar-thumb': { bgcolor: C.p2 + '40', borderRadius: 4 } }}>
                 {loading ? (
                   <Box sx={{ p: 2 }}>
-                    {[1, 2, 3].map((i) => (
-                      <Skeleton key={i} variant="rectangular" height={80} sx={{ mb: 2 }} />
+                    {[1, 2, 3].map(i => (
+                      <Skeleton key={i} variant="rectangular" height={80} sx={{ mb: 2, bgcolor: C.surface, borderRadius: '14px' }} />
                     ))}
                   </Box>
-                ) : (
-                  <List disablePadding>
-                    {filings.map((filing, index) => (
-                      <Box key={filing.id}>
-                        <ListItem disablePadding>
-                          <ListItemButton
-                            selected={selectedFiling?.id === filing.id}
-                            onClick={() => setSelectedFiling(filing)}
-                            sx={{
-                              py: 2,
-                              '&.Mui-selected': {
-                                bgcolor: 'error.light',
-                                '&:hover': {
-                                  bgcolor: 'error.light'
-                                }
-                              }
-                            }}
-                          >
-                            <ListItemText
-                              primary={
-                                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
-                                  <Typography variant="body1" fontWeight="bold">
-                                    {filing.petitioner_name}
-                                  </Typography>
-                                  {filing.is_urgent && (
-                                    <Chip 
-                                      label="Urgent" 
-                                      size="small"
-                                      color="error"
-                                      sx={{ ml: 1 }}
-                                    />
-                                  )}
-                                </Box>
-                              }
-                              secondary={
-                                <Box>
-                                  <Typography variant="body2" color="text.secondary">
-                                    {filing.case_type}
-                                  </Typography>
-                                  <Typography variant="caption" color="text.secondary">
-                                    CNR: {filing.cnr_number}
-                                  </Typography>
-                                </Box>
-                              }
-                            />
-                          </ListItemButton>
-                        </ListItem>
-                        {index < filings.length - 1 && <Divider />}
+                ) : filings.map((f) => {
+                  const active = selectedFiling?.id === f.id
+                  return (
+                    <Box
+                      key={f.id}
+                      onClick={() => setSelectedFiling(f)}
+                      sx={{
+                        p: 2, mx: 1, my: 0.5, borderRadius: '14px', cursor: 'pointer',
+                        transition: 'all 0.2s',
+                        bgcolor: active ? C.surfaceH : 'transparent',
+                        borderLeft: active ? `3px solid ${C.p2}` : '3px solid transparent',
+                        '&:hover': { bgcolor: C.surfaceH },
+                      }}
+                    >
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
+                        <Typography sx={{ fontFamily: FF, fontSize: '0.85rem', fontWeight: 600, color: C.text }}>
+                          {f.petitioner_name}
+                        </Typography>
+                        {f.is_urgent && (
+                          <StatusBadge label="Urgent" color={C.red} bg={C.redBg} />
+                        )}
                       </Box>
-                    ))}
-                  </List>
-                )}
+                      <Typography sx={{ fontFamily: FF, fontSize: '0.75rem', color: C.text2, mb: 0.3 }}>{f.case_type}</Typography>
+                      <Typography sx={{ fontFamily: MONO, fontSize: '0.68rem', color: C.text3 }}>CNR: {f.cnr_number}</Typography>
+                    </Box>
+                  )
+                })}
               </Box>
-            </Paper>
+            </GlassCard>
           </Grid>
 
-          {/* Main Panel - Review Area */}
+          {/* ── Right: Case detail ── */}
           <Grid item xs={12} md={8}>
-            <Paper elevation={3} sx={{ height: '75vh', display: 'flex', flexDirection: 'column' }}>
-              {/* Header */}
-              <Box sx={{ p: 2, bgcolor: 'grey.100', borderBottom: 1, borderColor: 'divider' }}>
-                <Typography variant="h6" fontWeight="bold">
+            <GlassCard sx={{ height: '75vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+              <Box sx={{ p: 2, borderBottom: `1px solid ${C.glassB}` }}>
+                <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', fontWeight: 700, color: C.text, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                   Case Details
                 </Typography>
               </Box>
 
-              {/* Content - Scrollable */}
-              <Box sx={{ flexGrow: 1, overflow: 'auto', p: 3 }}>
+              <Box sx={{ flexGrow: 1, overflow: 'auto', p: 3, '&::-webkit-scrollbar': { width: 4 }, '&::-webkit-scrollbar-thumb': { bgcolor: C.p2 + '40', borderRadius: 4 } }}>
                 {loading || !selectedFiling ? (
                   <Box>
-                    <Skeleton variant="text" width="60%" height={40} sx={{ mb: 2 }} />
-                    <Skeleton variant="rectangular" height={200} sx={{ mb: 2 }} />
-                    <Skeleton variant="rectangular" height={150} />
+                    <Skeleton variant="text" width="60%" height={40} sx={{ bgcolor: C.surface, mb: 2 }} />
+                    <Skeleton variant="rectangular" height={200} sx={{ bgcolor: C.surface, borderRadius: '14px', mb: 2 }} />
+                    <Skeleton variant="rectangular" height={150} sx={{ bgcolor: C.surface, borderRadius: '14px' }} />
                   </Box>
                 ) : (
                   <>
-                    {/* Case Details */}
-                    <Box sx={{ mb: 3 }}>
-                      <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-                        Petitioner Name
-                      </Typography>
-                      <Typography variant="h6" fontWeight="bold" gutterBottom>
-                        {selectedFiling.petitioner_name}
-                      </Typography>
+                    {/* Petitioner */}
+                    <Typography sx={{ fontFamily: FF, fontSize: '0.68rem', color: C.text3, textTransform: 'uppercase', letterSpacing: '0.1em', mb: 0.3 }}>Petitioner</Typography>
+                    <Typography sx={{ fontFamily: FF, fontSize: '1.3rem', fontWeight: 700, color: C.text, mb: 3 }}>{selectedFiling.petitioner_name}</Typography>
 
-                      <Grid container spacing={2} sx={{ mt: 1 }}>
-                        <Grid item xs={6}>
-                          <Typography variant="subtitle2" color="text.secondary">
-                            CNR Number
-                          </Typography>
-                          <Typography variant="body1" fontWeight="bold">
-                            {selectedFiling.cnr_number}
-                          </Typography>
+                    {/* Fields grid */}
+                    <Grid container spacing={2} sx={{ mb: 3 }}>
+                      {[
+                        { label: 'CNR Number', value: selectedFiling.cnr_number, mono: true },
+                        { label: 'Case Type', value: selectedFiling.case_type },
+                        { label: 'Respondent', value: selectedFiling.respondent_name },
+                        { label: 'Filing Date', value: new Date(selectedFiling.filing_date).toLocaleDateString() },
+                        { label: 'Filer', value: selectedFiling.filer_name || 'N/A' },
+                        { label: 'Urgency', value: selectedFiling.is_urgent ? 'Urgent' : 'Normal', urgent: selectedFiling.is_urgent },
+                      ].map((f, i) => (
+                        <Grid item xs={6} key={i}>
+                          <Box sx={{ p: 1.5, borderRadius: '12px', bgcolor: C.surface }}>
+                            <Typography sx={{ fontFamily: FF, fontSize: '0.62rem', color: C.text3, textTransform: 'uppercase', letterSpacing: '0.1em', mb: 0.3 }}>{f.label}</Typography>
+                            {f.urgent !== undefined ? (
+                              <StatusBadge label={f.value} color={f.urgent ? C.red : C.green} bg={f.urgent ? C.redBg : C.greenBg} />
+                            ) : (
+                              <Typography sx={{ fontFamily: f.mono ? MONO : FF, fontSize: '0.85rem', fontWeight: 600, color: C.text }}>{f.value}</Typography>
+                            )}
+                          </Box>
                         </Grid>
-                        <Grid item xs={6}>
-                          <Typography variant="subtitle2" color="text.secondary">
-                            Case Type
-                          </Typography>
-                          <Typography variant="body1" fontWeight="bold">
-                            {selectedFiling.case_type}
-                          </Typography>
-                        </Grid>
-                        <Grid item xs={6}>
-                          <Typography variant="subtitle2" color="text.secondary">
-                            Respondent
-                          </Typography>
-                          <Typography variant="body1" fontWeight="bold">
-                            {selectedFiling.respondent_name}
-                          </Typography>
-                        </Grid>
-                        <Grid item xs={6}>
-                          <Typography variant="subtitle2" color="text.secondary">
-                            Filing Date
-                          </Typography>
-                          <Typography variant="body1" fontWeight="bold">
-                            {new Date(selectedFiling.filing_date).toLocaleDateString()}
-                          </Typography>
-                        </Grid>
-                        <Grid item xs={6}>
-                          <Typography variant="subtitle2" color="text.secondary">
-                            Filer
-                          </Typography>
-                          <Typography variant="body1" fontWeight="bold">
-                            {selectedFiling.filer_name || 'N/A'}
-                          </Typography>
-                        </Grid>
-                        <Grid item xs={6}>
-                          <Typography variant="subtitle2" color="text.secondary">
-                            Urgency Level
-                          </Typography>
-                          <Chip 
-                            label={selectedFiling.is_urgent ? 'Urgent' : 'Normal'} 
-                            size="small"
-                            color={selectedFiling.is_urgent ? 'error' : 'default'}
-                          />
-                        </Grid>
-                      </Grid>
-                    </Box>
+                      ))}
+                    </Grid>
 
-                    <Divider sx={{ my: 3 }} />
+                    {/* Divider */}
+                    <Box sx={{ height: 1, bgcolor: C.glassB, my: 3 }} />
 
-                    {/* Summary */}
+                    {/* Description */}
                     {selectedFiling.case_description && (
                       <Box sx={{ mb: 3 }}>
-                        <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-                          Case Description
-                        </Typography>
-                        <Paper variant="outlined" sx={{ p: 2, bgcolor: 'grey.50' }}>
-                          <Typography variant="body2" color="text.secondary">
-                            {selectedFiling.case_description}
-                          </Typography>
-                        </Paper>
+                        <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', fontWeight: 700, color: C.text, mb: 1 }}>Case Description</Typography>
+                        <Box sx={{ p: 2, borderRadius: '14px', bgcolor: C.surface }}>
+                          <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', color: C.text2, lineHeight: 1.7 }}>{selectedFiling.case_description}</Typography>
+                        </Box>
                       </Box>
                     )}
 
-                    {/* Document Preview */}
+                    {/* Document preview */}
                     {selectedFiling.petition_path && (
                       <Box sx={{ mb: 3 }}>
-                        <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-                          Petition Document
-                        </Typography>
-                        <Paper 
-                          variant="outlined" 
-                          sx={{ 
-                            p: 4, 
-                            bgcolor: 'grey.200',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            minHeight: 200
-                          }}
-                        >
-                          <Box sx={{ textAlign: 'center' }}>
-                            <DocIcon sx={{ fontSize: 60, color: 'grey.500', mb: 2 }} />
-                            <Typography variant="h6" color="text.secondary">
-                              {selectedFiling.petition_file || 'Petition PDF'}
-                            </Typography>
-                            <Typography variant="caption" color="text.secondary">
-                              Path: {selectedFiling.petition_path}
-                            </Typography>
-                          </Box>
-                        </Paper>
+                        <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', fontWeight: 700, color: C.text, mb: 1 }}>Petition Document</Typography>
+                        <Box sx={{ p: 4, borderRadius: '14px', bgcolor: C.surface, textAlign: 'center' }}>
+                          <DocIcon sx={{ fontSize: 60, color: C.text3, mb: 1 }} />
+                          <Typography sx={{ fontFamily: FF, fontSize: '0.9rem', color: C.text2 }}>{selectedFiling.petition_file || 'Petition PDF'}</Typography>
+                          <Typography sx={{ fontFamily: MONO, fontSize: '0.68rem', color: C.text3, mt: 0.5 }}>{selectedFiling.petition_path}</Typography>
+                        </Box>
                       </Box>
                     )}
                   </>
                 )}
               </Box>
 
-              {/* Action Bar - Sticky Footer */}
+              {/* Action bar */}
               {selectedFiling && (
-                <Box 
-                  sx={{ 
-                    p: 2, 
-                    borderTop: 1, 
-                    borderColor: 'divider',
-                    bgcolor: 'background.paper',
-                    display: 'flex',
-                    gap: 2
-                  }}
-                >
-                  <Button
-                    variant="contained"
-                    color="success"
-                    size="large"
-                    startIcon={processing ? <CircularProgress size={20} color="inherit" /> : <AdmitIcon />}
-                    onClick={() => setAdmitDialog(true)}
-                    disabled={processing}
-                    sx={{ flex: 1, fontWeight: 'bold' }}
+                <Box sx={{ p: 2, borderTop: `1px solid ${C.glassB}`, display: 'flex', gap: 2 }}>
+                  <Box
+                    onClick={() => !processing && setAdmitDialog(true)}
+                    sx={{
+                      flex: 1, py: 1.4, borderRadius: '14px', textAlign: 'center', cursor: processing ? 'default' : 'pointer',
+                      background: `linear-gradient(135deg, ${C.emerald}, ${C.teal})`,
+                      transition: 'all 0.2s', fontFamily: FF, fontSize: '0.85rem', fontWeight: 700, color: '#fff',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1,
+                      opacity: processing ? 0.6 : 1,
+                      '&:hover': { transform: processing ? 'none' : 'translateY(-1px)', boxShadow: `0 6px 24px ${C.emerald}40` },
+                    }}
                   >
+                    {processing ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : <AdmitIcon sx={{ fontSize: 18 }} />}
                     Admit Case
-                  </Button>
-                  <Button
-                    variant="outlined"
-                    color="error"
-                    size="large"
-                    startIcon={<DismissIcon />}
-                    onClick={() => setDismissDialog(true)}
-                    disabled={processing}
-                    sx={{ flex: 1, fontWeight: 'bold' }}
+                  </Box>
+                  <Box
+                    onClick={() => !processing && setDismissDialog(true)}
+                    sx={{
+                      flex: 1, py: 1.4, borderRadius: '14px', textAlign: 'center', cursor: processing ? 'default' : 'pointer',
+                      border: `1px solid ${C.red}50`, bgcolor: C.redBg,
+                      transition: 'all 0.2s', fontFamily: FF, fontSize: '0.85rem', fontWeight: 700, color: C.red,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1,
+                      opacity: processing ? 0.6 : 1,
+                      '&:hover': { transform: processing ? 'none' : 'translateY(-1px)', bgcolor: C.red + '20' },
+                    }}
                   >
-                    Dismiss
-                  </Button>
+                    <DismissIcon sx={{ fontSize: 18 }} /> Dismiss
+                  </Box>
                 </Box>
               )}
-            </Paper>
+            </GlassCard>
           </Grid>
         </Grid>
       )}
 
-      {/* Admit Case Dialog */}
-      <Dialog open={admitDialog} onClose={() => !processing && setAdmitDialog(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Admit Case to Court System</DialogTitle>
+      {/* ── Admit Dialog ── */}
+      <Dialog open={admitDialog} onClose={() => !processing && setAdmitDialog(false)} maxWidth="sm" fullWidth PaperProps={{ sx: dialogPaperSx }}>
+        <DialogTitle sx={{ fontFamily: FF, fontWeight: 700, color: C.text }}>Admit Case to Court System</DialogTitle>
         <DialogContent>
-          <Box sx={{ pt: 2 }}>
-            <Typography variant="body2" color="text.secondary" gutterBottom sx={{ mb: 3 }}>
-              This will automatically generate a diary number and schedule the first hearing date.
-            </Typography>
-
-            {selectedFiling && (
-              <Paper variant="outlined" sx={{ p: 2, bgcolor: 'grey.50' }}>
-                <Typography variant="subtitle2" color="text.secondary">
-                  Case Details
-                </Typography>
-                <Typography variant="body1" fontWeight="bold">
-                  {selectedFiling.cnr_number}
-                </Typography>
-                <Typography variant="body2">
-                  {selectedFiling.petitioner_name} vs {selectedFiling.respondent_name}
-                </Typography>
-              </Paper>
-            )}
-          </Box>
+          <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', color: C.text3, mb: 3 }}>
+            This will automatically generate a diary number and schedule the first hearing date.
+          </Typography>
+          {selectedFiling && (
+            <Box sx={{ p: 2, borderRadius: '14px', bgcolor: C.surface }}>
+              <Typography sx={{ fontFamily: MONO, fontSize: '0.82rem', fontWeight: 600, color: C.text }}>{selectedFiling.cnr_number}</Typography>
+              <Typography sx={{ fontFamily: FF, fontSize: '0.8rem', color: C.text2 }}>{selectedFiling.petitioner_name} vs {selectedFiling.respondent_name}</Typography>
+            </Box>
+          )}
         </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setAdmitDialog(false)} disabled={processing}>
-            Cancel
-          </Button>
-          <Button 
-            onClick={handleAdmitCase} 
-            variant="contained" 
-            color="success"
-            disabled={processing}
-            startIcon={processing ? <CircularProgress size={20} color="inherit" /> : null}
+        <DialogActions sx={{ p: 2 }}>
+          <Box onClick={() => setAdmitDialog(false)} sx={{ px: 3, py: 1, borderRadius: '12px', cursor: 'pointer', fontFamily: FF, fontSize: '0.82rem', color: C.text3, '&:hover': { bgcolor: C.surface } }}>Cancel</Box>
+          <Box
+            onClick={handleAdmitCase}
+            sx={{
+              px: 3, py: 1, borderRadius: '12px', cursor: processing ? 'default' : 'pointer',
+              background: `linear-gradient(135deg, ${C.emerald}, ${C.teal})`,
+              fontFamily: FF, fontSize: '0.82rem', fontWeight: 700, color: '#fff',
+              opacity: processing ? 0.6 : 1,
+              display: 'flex', alignItems: 'center', gap: 1,
+            }}
           >
-            {processing ? 'Processing...' : 'Confirm Admission'}
-          </Button>
+            {processing && <CircularProgress size={16} sx={{ color: '#fff' }} />}
+            {processing ? 'Processing…' : 'Confirm Admission'}
+          </Box>
         </DialogActions>
       </Dialog>
 
-      {/* Dismiss Case Dialog */}
-      <Dialog open={dismissDialog} onClose={() => !processing && setDismissDialog(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Dismiss Case Filing</DialogTitle>
+      {/* ── Dismiss Dialog ── */}
+      <Dialog open={dismissDialog} onClose={() => !processing && setDismissDialog(false)} maxWidth="sm" fullWidth PaperProps={{ sx: dialogPaperSx }}>
+        <DialogTitle sx={{ fontFamily: FF, fontWeight: 700, color: C.text }}>Dismiss Case Filing</DialogTitle>
         <DialogContent>
-          <Box sx={{ pt: 2 }}>
-            <Typography variant="body2" color="text.secondary" gutterBottom sx={{ mb: 3 }}>
-              Please provide a reason for dismissing this case filing.
-            </Typography>
-
-            <TextField
-              fullWidth
-              multiline
-              rows={4}
-              value={rejectionReason}
-              onChange={(e) => setRejectionReason(e.target.value)}
-              placeholder="Enter rejection reason (e.g., 'Insufficient evidence', 'Lack of jurisdiction')..."
-              variant="outlined"
-              required
-            />
-          </Box>
+          <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', color: C.text3, mb: 3 }}>
+            Please provide a reason for dismissing this case filing.
+          </Typography>
+          <TextField
+            fullWidth multiline rows={4}
+            value={rejectionReason}
+            onChange={(e) => setRejectionReason(e.target.value)}
+            placeholder="Enter rejection reason…"
+            sx={glassInputSx}
+          />
         </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDismissDialog(false)} disabled={processing}>
-            Cancel
-          </Button>
-          <Button 
-            onClick={handleDismissCase} 
-            variant="contained" 
-            color="error"
-            disabled={processing || !rejectionReason.trim()}
-            startIcon={processing ? <CircularProgress size={20} color="inherit" /> : null}
+        <DialogActions sx={{ p: 2 }}>
+          <Box onClick={() => setDismissDialog(false)} sx={{ px: 3, py: 1, borderRadius: '12px', cursor: 'pointer', fontFamily: FF, fontSize: '0.82rem', color: C.text3, '&:hover': { bgcolor: C.surface } }}>Cancel</Box>
+          <Box
+            onClick={handleDismissCase}
+            sx={{
+              px: 3, py: 1, borderRadius: '12px', cursor: processing || !rejectionReason.trim() ? 'default' : 'pointer',
+              background: G.danger,
+              fontFamily: FF, fontSize: '0.82rem', fontWeight: 700, color: '#fff',
+              opacity: processing || !rejectionReason.trim() ? 0.5 : 1,
+              display: 'flex', alignItems: 'center', gap: 1,
+            }}
           >
-            {processing ? 'Processing...' : 'Confirm Dismissal'}
-          </Button>
+            {processing && <CircularProgress size={16} sx={{ color: '#fff' }} />}
+            {processing ? 'Processing…' : 'Confirm Dismissal'}
+          </Box>
         </DialogActions>
       </Dialog>
 
-      {/* Snackbar for notifications */}
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={6000}
-        onClose={() => setSnackbar({ ...snackbar, open: false })}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert
-          onClose={() => setSnackbar({ ...snackbar, open: false })}
-          severity={snackbar.severity}
-          sx={{ width: '100%' }}
-        >
+      {/* ── Snackbar ── */}
+      <Snackbar open={snackbar.open} autoHideDuration={6000} onClose={() => setSnackbar({ ...snackbar, open: false })} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
+        <Alert onClose={() => setSnackbar({ ...snackbar, open: false })} severity={snackbar.severity} sx={{ width: '100%', fontFamily: FF, borderRadius: '14px' }}>
           {snackbar.message}
         </Alert>
       </Snackbar>

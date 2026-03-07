@@ -1,0 +1,358 @@
+\chapter{System Design and Architecture}
+
+\section{High-Level Architecture}
+
+CivicEye follows a \textbf{microservices architecture} with six containerized services orchestrated via Docker Compose. Figure~\ref{fig:high-level-arch} illustrates the overall system architecture.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    node distance=1.2cm and 1.5cm,
+    box/.style={rectangle, draw=primaryblue, fill=primaryblue!8, minimum width=2.2cm, minimum height=0.9cm, rounded corners=3pt, font=\footnotesize\bfseries, align=center, thick},
+    userbox/.style={rectangle, draw=gray, fill=gray!10, minimum width=1.6cm, minimum height=0.7cm, rounded corners=2pt, font=\footnotesize, align=center},
+    dbbox/.style={cylinder, draw=primaryblue!80, fill=primaryblue!5, shape border rotate=90, minimum width=1.8cm, minimum height=1cm, font=\footnotesize\bfseries, align=center, aspect=0.25, thick},
+    arrow/.style={-{Stealth[length=2.5mm]}, thick, primaryblue!70},
+    doublearrow/.style={Stealth[length=2.5mm]-Stealth[length=2.5mm], thick, primaryblue!70},
+]
+    % Users
+    \node[userbox] (civ) {Civilian};
+    \node[userbox, right=0.5cm of civ] (law) {Lawyer};
+    \node[userbox, right=0.5cm of law] (jud) {Judge};
+    \node[userbox, right=0.5cm of jud] (adm) {Admin};
+
+    % Frontend
+    \node[box, below=1cm of $(law)!0.5!(jud)$, minimum width=8cm] (fe) {Frontend (React + Vite + MUI)\\Port: 5173};
+
+    % Backend
+    \node[box, below=1cm of fe, minimum width=8cm] (be) {Backend API (Node.js + Express)\\Port: 3000};
+
+    % Databases
+    \node[dbbox, below left=1.5cm and 0.5cm of be] (pg) {PostgreSQL\\Port: 5432};
+    \node[dbbox, below=1.5cm of be] (minio) {MinIO\\Port: 9000};
+    \node[dbbox, below right=1.5cm and 0.5cm of be] (redis) {Redis\\Port: 6379};
+
+    % AI Service
+    \node[box, right=1cm of be, minimum width=2.5cm, fill=orange!10, draw=orange!70] (ai) {AI Service\\(Python)\\Port: 5000};
+
+    % Arrows
+    \draw[arrow] (civ.south) -- (civ.south |- fe.north);
+    \draw[arrow] (law.south) -- (law.south |- fe.north);
+    \draw[arrow] (jud.south) -- (jud.south |- fe.north);
+    \draw[arrow] (adm.south) -- (adm.south |- fe.north);
+    \draw[doublearrow] (fe) -- node[right, font=\scriptsize] {REST + JWT} (be);
+    \draw[arrow] (be) -- (pg);
+    \draw[arrow] (be) -- (minio);
+    \draw[arrow] (be) -- (redis);
+    \draw[doublearrow] (be) -- node[above, font=\scriptsize] {HTTP} (ai);
+\end{tikzpicture}
+\caption{High-Level System Architecture}
+\label{fig:high-level-arch}
+\end{figure}
+
+\section{Data Flow Diagrams}
+
+\subsection{Level 0 -- Context Diagram}
+
+Figure~\ref{fig:dfd0} shows the system as a single process interacting with four external entities.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    entity/.style={rectangle, draw=primaryblue, fill=primaryblue!8, minimum width=2.5cm, minimum height=1cm, rounded corners, font=\small\bfseries, thick},
+    process/.style={ellipse, draw=primaryblue, fill=primaryblue!15, minimum width=4.5cm, minimum height=2.5cm, font=\small\bfseries, align=center, thick},
+    flow/.style={-{Stealth[length=2.5mm]}, thick, gray!80},
+    flowlabel/.style={font=\scriptsize, fill=white, inner sep=1pt},
+]
+    \node[process] (sys) {CivicEye\\System};
+
+    \node[entity, above left=2.5cm and 3cm of sys] (civ) {Civilian};
+    \node[entity, above right=2.5cm and 3cm of sys] (law) {Lawyer};
+    \node[entity, below left=2.5cm and 3cm of sys] (jud) {Judge};
+    \node[entity, below right=2.5cm and 3cm of sys] (adm) {Admin};
+
+    \draw[flow] (civ) -- node[flowlabel, above, sloped] {File case, track status} (sys);
+    \draw[flow] (sys) -- node[flowlabel, below, sloped] {CNR, notices, status} (civ);
+    \draw[flow] (law) -- node[flowlabel, above, sloped] {Registration, case mgmt} (sys);
+    \draw[flow] (sys) -- node[flowlabel, below, sloped] {Cases, hearings, stats} (law);
+    \draw[flow] (jud) -- node[flowlabel, above, sloped] {Review, decisions} (sys);
+    \draw[flow] (sys) -- node[flowlabel, below, sloped] {Cause list, evidence} (jud);
+    \draw[flow] (adm) -- node[flowlabel, above, sloped] {Verify, manage users} (sys);
+    \draw[flow] (sys) -- node[flowlabel, below, sloped] {Stats, audit logs} (adm);
+\end{tikzpicture}
+\caption{Level 0 DFD -- Context Diagram}
+\label{fig:dfd0}
+\end{figure}
+
+\subsection{Level 1 -- System Overview DFD}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    scale=0.85, transform shape,
+    entity/.style={rectangle, draw=primaryblue, fill=primaryblue!8, minimum width=2cm, minimum height=0.7cm, rounded corners, font=\scriptsize\bfseries, thick},
+    process/.style={circle, draw=primaryblue, fill=primaryblue!12, minimum size=1.6cm, font=\scriptsize\bfseries, align=center, thick},
+    store/.style={rectangle, draw=gray, fill=gray!5, minimum width=2.5cm, minimum height=0.6cm, font=\scriptsize, thick},
+    flow/.style={-{Stealth[length=2mm]}, thick, gray!70},
+]
+    % Entities
+    \node[entity] (usr) at (0,4) {Users};
+
+    % Processes
+    \node[process] (p1) at (-4,1.5) {1.0\\Auth};
+    \node[process] (p2) at (0,1.5) {2.0\\Case\\Mgmt};
+    \node[process] (p3) at (4,1.5) {3.0\\Judge\\Ops};
+    \node[process] (p4) at (-4,-1.5) {4.0\\Admin\\Ops};
+    \node[process] (p5) at (4,-1.5) {5.0\\AI\\Service};
+
+    % Data Stores
+    \node[store] (d1) at (0,-1.5) {D1: Users};
+    \node[store] (d2) at (0,-2.5) {D2: Cases};
+    \node[store] (d3) at (-4,-3.5) {D3: Evidence / MinIO};
+    \node[store] (d4) at (4,-3.5) {D4: Hearings};
+
+    % Flows
+    \draw[flow] (usr) -| (p1);
+    \draw[flow] (usr) -- (p2);
+    \draw[flow] (usr) -| (p3);
+    \draw[flow] (p1) -- (d1);
+    \draw[flow] (p2) -- (d2);
+    \draw[flow] (p2) |- (d3);
+    \draw[flow] (p3) -- (d4);
+    \draw[flow] (p3) -- (d2);
+    \draw[flow] (p4) -- (d1);
+    \draw[flow] (p2) -- (p5);
+\end{tikzpicture}
+\caption{Level 1 DFD -- System Processes}
+\label{fig:dfd1}
+\end{figure}
+
+\section{Entity-Relationship Diagram}
+
+Figure~\ref{fig:erd} shows the database schema with eight tables and their relationships.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    scale=0.78, transform shape,
+    entity/.style={rectangle, draw=primaryblue, fill=primaryblue!5, minimum width=3cm, rounded corners=2pt, font=\scriptsize, thick},
+    title/.style={rectangle, draw=primaryblue, fill=primaryblue!20, minimum width=3cm, minimum height=0.5cm, font=\scriptsize\bfseries, rounded corners=2pt},
+    rel/.style={-{Stealth[length=2mm]}, thick, gray!70},
+]
+    % USERS table
+    \node[title] (ut) at (0,0) {users};
+    \node[entity, below=0pt of ut, text width=2.8cm] (u) {
+        \underline{id} (PK)\\
+        email (UNIQUE)\\
+        password\_hash\\
+        role\\
+        full\_name\\
+        phone\\
+        is\_verified\\
+        employee\_id\\
+        court\_hall\_number
+    };
+
+    % CASES table
+    \node[title] (ct) at (6,-0.5) {cases};
+    \node[entity, below=0pt of ct, text width=2.8cm] (c) {
+        \underline{id} (PK)\\
+        cnr\_number (UQ)\\
+        petitioner\_id (FK)\\
+        petitioner\_name\\
+        respondent\_name\\
+        case\_type\\
+        lawyer\_id (FK)\\
+        judge\_id (FK)\\
+        status\\
+        outcome
+    };
+
+    % HEARINGS table
+    \node[title] (ht) at (11.5,0) {hearings};
+    \node[entity, below=0pt of ht, text width=2.5cm] (h) {
+        \underline{id} (PK)\\
+        case\_id (FK)\\
+        hearing\_date\\
+        hearing\_time\\
+        judge\_notes\\
+        status
+    };
+
+    % EVIDENCE table
+    \node[title] (et) at (11.5,-5) {evidence};
+    \node[entity, below=0pt of et, text width=2.5cm] (e) {
+        \underline{id} (PK)\\
+        case\_id (FK)\\
+        file\_name\\
+        minio\_path\\
+        file\_hash\\
+        file\_size\\
+        uploaded\_by (FK)
+    };
+
+    % LAWYER_STATS table
+    \node[title] (lt) at (0,-5.5) {lawyer\_stats};
+    \node[entity, below=0pt of lt, text width=2.5cm] (l) {
+        \underline{id} (PK)\\
+        user\_id (FK, UQ)\\
+        bar\_council\_id\\
+        total\_cases\\
+        wins / losses\\
+        win\_rate
+    };
+
+    % NOTICES table
+    \node[title] (nt) at (6,-5.5) {notices};
+    \node[entity, below=0pt of nt, text width=2.5cm] (n) {
+        \underline{id} (PK)\\
+        user\_id (FK)\\
+        case\_id (FK)\\
+        title / message\\
+        type\\
+        read\_status
+    };
+
+    % AUDIT_LOGS
+    \node[title] (at_) at (-4,-3) {audit\_logs};
+    \node[entity, below=0pt of at_, text width=2.5cm] (a) {
+        \underline{id} (PK)\\
+        user\_id (FK)\\
+        action\\
+        entity\_type\\
+        details (JSONB)
+    };
+
+    % COUNTERS
+    \node[title] (cot) at (-4,2) {counters};
+    \node[entity, below=0pt of cot, text width=2.5cm] (co) {
+        \underline{id} (PK)\\
+        counter\_name\\
+        year\\
+        current\_value
+    };
+
+    % Relationships
+    \draw[rel] (u.east) -- node[above, font=\tiny] {1:N} (c.west);
+    \draw[rel] (c.east) -- node[above, font=\tiny] {1:N} (h.west);
+    \draw[rel] (c.south) -- node[right, font=\tiny] {1:N} (n.north);
+    \draw[rel] (c.east) |- node[above, font=\tiny, near start] {1:N} (e.west);
+    \draw[rel] (u.south) -- node[right, font=\tiny] {1:1} (l.north);
+    \draw[rel] (u.south west) -- node[left, font=\tiny] {1:N} (a.north);
+    \draw[rel] (u.south) -- ++(0,-0.3) -| node[above, font=\tiny, near end] {1:N} (n.north west);
+\end{tikzpicture}
+\caption{Entity-Relationship Diagram}
+\label{fig:erd}
+\end{figure}
+
+\section{Database Schema Design}
+
+The database comprises eight normalized tables designed for data integrity using foreign keys, unique constraints, and check constraints.
+
+\begin{table}[H]
+\centering
+\caption{Database Tables Summary}
+\label{tab:db-tables}
+\begin{tabularx}{\textwidth}{|l|c|X|}
+\hline
+\textbf{Table} & \textbf{Columns} & \textbf{Purpose} \\
+\hline
+users & 11 & All user accounts with role-based fields \\
+\hline
+cases & 14 & Core case records with CNR numbers and lifecycle status \\
+\hline
+hearings & 8 & Hearing schedule with dates, times, and notes \\
+\hline
+evidence & 7 & File metadata with MinIO paths and SHA-256 hashes \\
+\hline
+lawyer\_stats & 7 & Lawyer performance metrics (wins, losses, win rate) \\
+\hline
+notices & 9 & Court notices, orders, summons, and judgments \\
+\hline
+counters & 5 & Sequential numbering (diary numbers) \\
+\hline
+audit\_logs & 8 & System activity tracking with JSONB details \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Security Architecture}
+
+The system implements five defense layers as shown in Figure~\ref{fig:security}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    layer/.style={rectangle, draw=primaryblue, rounded corners=5pt, minimum width=10cm, minimum height=1cm, font=\small, thick, align=center},
+]
+    \node[layer, fill=red!8] (l1) at (0,4) {\textbf{Layer 1: Frontend Validation} -- Form validation, file type checking, token storage};
+    \node[layer, fill=orange!8] (l2) at (0,2.7) {\textbf{Layer 2: Network Security} -- HTTPS, CORS configuration, rate limiting};
+    \node[layer, fill=yellow!8] (l3) at (0,1.4) {\textbf{Layer 3: Authentication} -- JWT verification, token expiration, bcrypt hashing};
+    \node[layer, fill=green!8] (l4) at (0,0.1) {\textbf{Layer 4: Authorization} -- RBAC, resource ownership, judge assignment validation};
+    \node[layer, fill=blue!8] (l5) at (0,-1.2) {\textbf{Layer 5: Data Integrity} -- SHA-256 file hashing, DB constraints, foreign keys};
+
+    \draw[-{Stealth}, thick, gray] (l1.south) -- (l2.north);
+    \draw[-{Stealth}, thick, gray] (l2.south) -- (l3.north);
+    \draw[-{Stealth}, thick, gray] (l3.south) -- (l4.north);
+    \draw[-{Stealth}, thick, gray] (l4.south) -- (l5.north);
+\end{tikzpicture}
+\caption{Five-Layer Security Architecture}
+\label{fig:security}
+\end{figure}
+
+\section{Docker Deployment Architecture}
+
+All services are containerized using Docker Compose with health checks and dependency ordering:
+
+\begin{table}[H]
+\centering
+\caption{Docker Services Configuration}
+\label{tab:docker}
+\begin{tabularx}{\textwidth}{|l|l|l|X|}
+\hline
+\textbf{Service} & \textbf{Image} & \textbf{Port} & \textbf{Health Check} \\
+\hline
+postgres & postgres:16-alpine & 5433:5432 & pg\_isready \\
+\hline
+minio & minio/minio:latest & 9000, 9001 & curl /minio/health/live \\
+\hline
+redis & redis:7-alpine & 6379 & redis-cli ping \\
+\hline
+backend & Custom (Node.js) & 3000 & wget /health \\
+\hline
+frontend & Custom (React/Vite) & 5174 & wget localhost:5174 \\
+\hline
+nginx & nginx:alpine & 80 & wget localhost:80 \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{API Architecture}
+
+The RESTful API follows a controller-based pattern with JWT-protected routes.
+
+\begin{table}[H]
+\centering
+\caption{API Endpoints Summary}
+\label{tab:api}
+\begin{tabularx}{\textwidth}{|l|l|X|}
+\hline
+\textbf{Route Group} & \textbf{Endpoints} & \textbf{Key Operations} \\
+\hline
+/api/auth & 3 & Login, register civilian, register lawyer \\
+\hline
+/api/cases & 7 & File case, get all/by-id, update status, upload evidence \\
+\hline
+/api/judge & 3 & Get stats, pending cases, make decision \\
+\hline
+/api/admin & 7 & System stats, user CRUD, lawyer verification, audit logs \\
+\hline
+/api/lawyer & 3+ & Case listing, vakalatnama, client management \\
+\hline
+/api/ai & 6 & Chat, OCR scan, petitions, templates, summarize, health \\
+\hline
+/api/notices & 2+ & List notices, mark as read \\
+\hline
+/api/users & 2+ & Profile management, password update \\
+\hline
+\end{tabularx}
+\end{table}

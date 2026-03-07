@@ -1,434 +1,193 @@
 import { useState, useEffect } from 'react'
+import { Box, Typography, Grid, IconButton } from '@mui/material'
 import {
-  Box, Typography, Paper, Grid, Dialog, DialogTitle, DialogContent,
-  Button, IconButton, Card, CardContent, Chip, Alert, Divider
-} from '@mui/material'
-import {
-  ChevronLeft as PrevIcon,
-  ChevronRight as NextIcon,
-  Close as CloseIcon,
-  Sync as SyncIcon,
-  Gavel as GavelIcon,
-  People as PeopleIcon,
-  Assignment as AssignmentIcon,
-  AccessTime as TimeIcon,
-  LocationOn as LocationIcon,
-  Person as PersonIcon
+  ChevronLeft, ChevronRight, Sync, Gavel, People, Assignment,
+  AccessTime, LocationOn, Person, Close
 } from '@mui/icons-material'
+import { C, G, FF, MONO, GlassCard, SectionHeader, StatusBadge } from './lawyerTheme'
+
+const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December']
+const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
+
+const mockEvents = [
+  { id: 1, type: 'hearing', title: 'KL/HC/2025/123456', location: 'High Court, Hall 4', client: 'Rahul Menon', date: new Date(2026,1,5), time: '10:30 AM', status: 'completed' },
+  { id: 2, type: 'hearing', title: 'KL/HC/2025/789012', location: 'District Court, Hall 2', client: 'Priya Sharma', date: new Date(2026,1,15), time: '2:00 PM', status: 'scheduled' },
+  { id: 3, type: 'meeting', title: 'Meeting: Anand Kumar', location: 'Office', client: 'Anand Kumar', date: new Date(2026,1,12), time: '11:00 AM', status: 'scheduled' },
+  { id: 4, type: 'deadline', title: 'Due: Counter Affidavit', location: 'N/A', client: 'Rahul Menon', date: new Date(2026,1,20), time: '5:00 PM', status: 'pending' },
+]
+
+const typeColors = { hearing: { c: C.p2, bg: C.violetBg }, meeting: { c: C.sky, bg: C.blueBg }, deadline: { c: C.amber, bg: C.amberBg } }
+const typeIcons = { hearing: <Gavel sx={{ fontSize: 12 }} />, meeting: <People sx={{ fontSize: 12 }} />, deadline: <Assignment sx={{ fontSize: 12 }} /> }
 
 export default function LawyerCalendar() {
-  const [currentDate, setCurrentDate] = useState(new Date(2026, 1, 1)) // February 2026
-  const [events, setEvents] = useState([])
+  const [currentDate, setCurrentDate] = useState(new Date(2026, 1, 1))
+  const [events] = useState(mockEvents)
   const [selectedEvent, setSelectedEvent] = useState(null)
-  const [dialogOpen, setDialogOpen] = useState(false)
-  const [selectedDate, setSelectedDate] = useState(null)
 
-  useEffect(() => {
-    loadMockData()
-  }, [currentDate])
-
-  const loadMockData = () => {
-    // Mock data for February 2026
-    const mockEvents = [
-      {
-        id: 1,
-        type: 'hearing',
-        title: 'KL/HC/2025/123456',
-        location: 'High Court, Hall 4',
-        client: 'Rahul Menon',
-        date: new Date(2026, 1, 5), // Feb 5 (passed)
-        time: '10:30 AM',
-        status: 'completed'
-      },
-      {
-        id: 2,
-        type: 'hearing',
-        title: 'KL/HC/2025/789012',
-        location: 'District Court, Hall 2',
-        client: 'Priya Sharma',
-        date: new Date(2026, 1, 15), // Feb 15 (upcoming)
-        time: '2:00 PM',
-        status: 'scheduled'
-      },
-      {
-        id: 3,
-        type: 'meeting',
-        title: 'Meeting: Anand Kumar',
-        location: 'Office',
-        client: 'Anand Kumar',
-        date: new Date(2026, 1, 12), // Feb 12
-        time: '11:00 AM',
-        status: 'scheduled'
-      },
-      {
-        id: 4,
-        type: 'deadline',
-        title: 'Due: Counter Affidavit',
-        location: 'N/A',
-        client: 'Rahul Menon',
-        date: new Date(2026, 1, 20), // Feb 20
-        time: '5:00 PM',
-        status: 'pending'
-      }
-    ]
-    setEvents(mockEvents)
-  }
-
-  const handleSync = () => {
-    alert('Syncing with court system...')
-    loadMockData()
-  }
-
-  const handlePrevMonth = () => {
-    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1))
-  }
-
-  const handleNextMonth = () => {
-    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1))
-  }
-
-  const handleEventClick = (event) => {
-    setSelectedEvent(event)
-    setDialogOpen(true)
-  }
-
-  const handleDateClick = (date) => {
-    setSelectedDate(date)
-    setDialogOpen(true)
-  }
-
-  const getDaysInMonth = () => {
-    const year = currentDate.getFullYear()
-    const month = currentDate.getMonth()
-    const firstDay = new Date(year, month, 1)
-    const lastDay = new Date(year, month + 1, 0)
-    const daysInMonth = lastDay.getDate()
-    const startingDayOfWeek = firstDay.getDay()
-    
+  const getDays = () => {
+    const y = currentDate.getFullYear(), m = currentDate.getMonth()
+    const first = new Date(y, m, 1), last = new Date(y, m + 1, 0)
     const days = []
-    
-    // Add empty cells for days before month starts
-    for (let i = 0; i < startingDayOfWeek; i++) {
-      days.push(null)
-    }
-    
-    // Add days of month
-    for (let day = 1; day <= daysInMonth; day++) {
-      days.push(new Date(year, month, day))
-    }
-    
+    for (let i = 0; i < first.getDay(); i++) days.push(null)
+    for (let d = 1; d <= last.getDate(); d++) days.push(new Date(y, m, d))
     return days
   }
 
-  const getEventsForDate = (date) => {
-    if (!date) return []
-    return events.filter(event => 
-      event.date.toDateString() === date.toDateString()
-    )
-  }
-
-  const getUpcomingEvents = () => {
-    const today = new Date()
-    return events
-      .filter(event => event.date >= today)
-      .sort((a, b) => a.date - b.date)
-      .slice(0, 3)
-  }
-
-  const getEventColor = (type) => {
-    switch (type) {
-      case 'hearing': return '#f44336' // Red
-      case 'meeting': return '#2196f3' // Blue
-      case 'deadline': return '#ff9800' // Amber/Orange
-      default: return '#9e9e9e'
-    }
-  }
-
-  const getEventIcon = (type) => {
-    switch (type) {
-      case 'hearing': return <GavelIcon sx={{ fontSize: 14 }} />
-      case 'meeting': return <PeopleIcon sx={{ fontSize: 14 }} />
-      case 'deadline': return <AssignmentIcon sx={{ fontSize: 14 }} />
-      default: return null
-    }
-  }
-
-  const isToday = (date) => {
-    if (!date) return false
-    const today = new Date()
-    return date.toDateString() === today.toDateString()
-  }
-
-  const monthNames = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December'
-  ]
-
-  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-
-  const days = getDaysInMonth()
-  const upcomingEvents = getUpcomingEvents()
+  const getEventsForDate = (date) => date ? events.filter(e => e.date.toDateString() === date.toDateString()) : []
+  const isToday = (date) => date && date.toDateString() === new Date().toDateString()
+  const upcoming = events.filter(e => e.date >= new Date()).sort((a,b) => a.date - b.date).slice(0, 4)
 
   return (
-    <Box sx={{ display: 'flex', gap: 3 }}>
-      {/* Main Calendar */}
-      <Box sx={{ flex: 1 }}>
-        {/* Header */}
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-          <Typography variant="h4">
-            Master Schedule
-          </Typography>
-          <Button
-            variant="contained"
-            startIcon={<SyncIcon />}
-            onClick={handleSync}
-            sx={{ bgcolor: '#1976d2' }}
-          >
-            Sync with Court
-          </Button>
+    <Box>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2.5 }}>
+        <SectionHeader label="Schedule" title="Master Calendar" />
+        <Box onClick={() => {}} sx={{
+          px: 2, py: 0.8, borderRadius: '10px', cursor: 'pointer',
+          background: G.primary, display: 'flex', alignItems: 'center', gap: 0.5,
+          transition: 'all 0.25s', '&:hover': { transform: 'translateY(-1px)' },
+        }}>
+          <Sync sx={{ fontSize: 16, color: '#fff' }} />
+          <Typography sx={{ fontFamily: FF, fontSize: '0.75rem', fontWeight: 600, color: '#fff' }}>Sync Court</Typography>
         </Box>
+      </Box>
 
-        {/* Calendar Paper */}
-        <Paper elevation={2} sx={{ p: 3 }}>
-          {/* Month Navigation */}
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-            <IconButton onClick={handlePrevMonth}>
-              <PrevIcon />
-            </IconButton>
-            <Typography variant="h5">
-              {monthNames[currentDate.getMonth()]} {currentDate.getFullYear()}
-            </Typography>
-            <IconButton onClick={handleNextMonth}>
-              <NextIcon />
-            </IconButton>
-          </Box>
+      <Grid container spacing={2}>
+        {/* Calendar (9 cols) */}
+        <Grid item xs={12} md={9}>
+          <GlassCard sx={{ p: 2.5 }} delay={0.1} hover={false}>
+            {/* Month Nav */}
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+              <IconButton onClick={() => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth()-1))} sx={{ color: C.text3 }}>
+                <ChevronLeft />
+              </IconButton>
+              <Typography sx={{ fontFamily: FF, fontSize: '1.1rem', fontWeight: 700, color: C.text }}>
+                {MONTH_NAMES[currentDate.getMonth()]} {currentDate.getFullYear()}
+              </Typography>
+              <IconButton onClick={() => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth()+1))} sx={{ color: C.text3 }}>
+                <ChevronRight />
+              </IconButton>
+            </Box>
 
-          {/* Day Headers */}
-          <Grid container spacing={1} sx={{ mb: 1 }}>
-            {dayNames.map(day => (
-              <Grid item xs={12/7} key={day}>
-                <Typography variant="subtitle2" align="center" color="text.secondary" fontWeight="bold">
-                  {day}
-                </Typography>
-              </Grid>
-            ))}
-          </Grid>
+            {/* Day Headers */}
+            <Grid container spacing={0.5} sx={{ mb: 0.5 }}>
+              {DAY_NAMES.map(d => (
+                <Grid item xs={12/7} key={d}>
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.68rem', fontWeight: 600, color: C.text3, textAlign: 'center', textTransform: 'uppercase' }}>{d}</Typography>
+                </Grid>
+              ))}
+            </Grid>
 
-          {/* Calendar Grid */}
-          <Grid container spacing={1}>
-            {days.map((date, index) => {
-              const dayEvents = getEventsForDate(date)
-              
-              return (
-                <Grid item xs={12/7} key={index}>
-                  {date ? (
-                    <Card
-                      sx={{
-                        minHeight: 120,
-                        cursor: 'pointer',
-                        border: isToday(date) ? '3px solid #1976d2' : '1px solid #e0e0e0',
-                        bgcolor: isToday(date) ? '#e3f2fd' : 'white',
+            {/* Calendar Grid */}
+            <Grid container spacing={0.5}>
+              {getDays().map((date, i) => {
+                const dayEvents = getEventsForDate(date)
+                return (
+                  <Grid item xs={12/7} key={i}>
+                    {date ? (
+                      <Box sx={{
+                        minHeight: 90, p: 0.8, borderRadius: '10px', cursor: 'pointer',
+                        bgcolor: isToday(date) ? C.violetBg : C.surface,
+                        border: isToday(date) ? `1px solid ${C.p2}40` : '1px solid transparent',
                         transition: 'all 0.2s',
-                        '&:hover': {
-                          transform: 'scale(1.02)',
-                          boxShadow: 3
-                        }
-                      }}
-                      onClick={() => dayEvents.length === 0 && handleDateClick(date)}
-                    >
-                      <CardContent sx={{ p: 1, height: '100%' }}>
-                        <Typography 
-                          variant="body2" 
-                          fontWeight="bold"
-                          sx={{ mb: 0.5 }}
-                        >
+                        '&:hover': { bgcolor: C.surfaceH, borderColor: `${C.p2}25` },
+                      }}>
+                        <Typography sx={{ fontFamily: MONO, fontSize: '0.72rem', fontWeight: isToday(date) ? 700 : 500, color: isToday(date) ? C.p2 : C.text2, mb: 0.5 }}>
                           {date.getDate()}
                         </Typography>
-                        
-                        {/* Event Chips */}
-                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                          {dayEvents.map(event => (
-                            <Chip
-                              key={event.id}
-                              label={event.title}
-                              size="small"
-                              icon={getEventIcon(event.type)}
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                handleEventClick(event)
-                              }}
-                              sx={{
-                                bgcolor: getEventColor(event.type),
-                                color: 'white',
-                                fontSize: '0.7rem',
-                                height: 'auto',
-                                minHeight: 24,
-                                '& .MuiChip-label': {
-                                  whiteSpace: 'normal',
-                                  padding: '4px 8px'
-                                },
-                                '& .MuiChip-icon': {
-                                  color: 'white'
-                                }
-                              }}
-                            />
-                          ))}
-                        </Box>
-                      </CardContent>
-                    </Card>
-                  ) : (
-                    <Box sx={{ minHeight: 120 }} />
-                  )}
-                </Grid>
-              )
-            })}
-          </Grid>
-        </Paper>
-      </Box>
+                        {dayEvents.map(evt => (
+                          <Box key={evt.id} onClick={() => setSelectedEvent(evt)} sx={{
+                            px: 0.8, py: 0.3, mb: 0.3, borderRadius: '6px',
+                            bgcolor: typeColors[evt.type]?.bg || C.surface,
+                            display: 'flex', alignItems: 'center', gap: 0.4, cursor: 'pointer',
+                            '&:hover': { transform: 'scale(1.02)' },
+                          }}>
+                            <Box sx={{ color: typeColors[evt.type]?.c }}>{typeIcons[evt.type]}</Box>
+                            <Typography sx={{ fontFamily: FF, fontSize: '0.58rem', fontWeight: 600, color: typeColors[evt.type]?.c, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
+                              {evt.title}
+                            </Typography>
+                          </Box>
+                        ))}
+                      </Box>
+                    ) : <Box sx={{ minHeight: 90 }} />}
+                  </Grid>
+                )
+              })}
+            </Grid>
+          </GlassCard>
+        </Grid>
 
-      {/* Side Panel */}
-      <Box sx={{ width: 320 }}>
-        {/* Upcoming Agenda */}
-        <Paper elevation={2} sx={{ p: 2, mb: 2 }}>
-          <Typography variant="h6" gutterBottom>
-            Upcoming Agenda
-          </Typography>
-          <Divider sx={{ mb: 2 }} />
-          
-          {upcomingEvents.length === 0 ? (
-            <Alert severity="info">No upcoming events</Alert>
-          ) : (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-              {upcomingEvents.map(event => (
-                <Card 
-                  key={event.id}
-                  sx={{ 
-                    cursor: 'pointer',
-                    '&:hover': { boxShadow: 3 }
-                  }}
-                  onClick={() => handleEventClick(event)}
-                >
-                  <CardContent sx={{ p: 1.5 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
-                      <Box 
-                        sx={{ 
-                          width: 8, 
-                          height: 8, 
-                          borderRadius: '50%', 
-                          bgcolor: getEventColor(event.type) 
-                        }} 
-                      />
-                      <Typography variant="caption" color="text.secondary">
-                        {event.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                      </Typography>
-                    </Box>
-                    <Typography variant="body2" fontWeight="bold" sx={{ mb: 0.5 }}>
-                      {event.title}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {event.time} • {event.client}
-                    </Typography>
-                  </CardContent>
-                </Card>
+        {/* Sidebar (3 cols) */}
+        <Grid item xs={12} md={3}>
+          {/* Upcoming */}
+          <GlassCard sx={{ p: 2, mb: 2 }} delay={0.2}>
+            <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', fontWeight: 700, color: C.text, mb: 1.5 }}>Upcoming</Typography>
+            {upcoming.length === 0 ? (
+              <Typography sx={{ fontFamily: FF, fontSize: '0.75rem', color: C.text3 }}>No upcoming events</Typography>
+            ) : upcoming.map(evt => (
+              <Box key={evt.id} onClick={() => setSelectedEvent(evt)} sx={{
+                p: 1.2, mb: 1, borderRadius: '10px', bgcolor: C.surface, cursor: 'pointer',
+                transition: 'all 0.2s', '&:hover': { bgcolor: C.surfaceH },
+              }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, mb: 0.3 }}>
+                  <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: typeColors[evt.type]?.c }} />
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.65rem', color: C.text3 }}>
+                    {evt.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                  </Typography>
+                </Box>
+                <Typography sx={{ fontFamily: FF, fontSize: '0.78rem', fontWeight: 600, color: C.text }}>{evt.title}</Typography>
+                <Typography sx={{ fontFamily: FF, fontSize: '0.65rem', color: C.text3 }}>{evt.time} • {evt.client}</Typography>
+              </Box>
+            ))}
+          </GlassCard>
+
+          {/* Legend */}
+          <GlassCard sx={{ p: 2 }} delay={0.3}>
+            <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', fontWeight: 700, color: C.text, mb: 1.5 }}>Legend</Typography>
+            {[
+              { label: 'Court Hearings', color: C.p2 },
+              { label: 'Client Meetings', color: C.sky },
+              { label: 'Filing Deadlines', color: C.amber },
+            ].map(l => (
+              <Box key={l.label} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: l.color }} />
+                <Typography sx={{ fontFamily: FF, fontSize: '0.75rem', color: C.text2 }}>{l.label}</Typography>
+              </Box>
+            ))}
+          </GlassCard>
+        </Grid>
+      </Grid>
+
+      {/* Event Detail Overlay */}
+      {selectedEvent && (
+        <Box sx={{ position: 'fixed', inset: 0, bgcolor: 'rgba(0,0,0,0.6)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          onClick={() => setSelectedEvent(null)}>
+          <GlassCard sx={{ width: 420, p: 0, animation: 'jScaleIn 0.3s ease both' }} hover={false} onClick={e => e.stopPropagation()}>
+            <Box sx={{ px: 3, py: 2, borderBottom: `1px solid ${C.glassB}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Typography sx={{ fontFamily: FF, fontSize: '0.9rem', fontWeight: 700, color: C.text }}>Event Details</Typography>
+              <IconButton onClick={() => setSelectedEvent(null)} sx={{ color: C.text3 }}><Close sx={{ fontSize: 18 }} /></IconButton>
+            </Box>
+            <Box sx={{ p: 3, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              {[
+                { icon: <AccessTime sx={{ fontSize: 16 }} />, label: 'Time', value: selectedEvent.time },
+                { icon: typeIcons[selectedEvent.type], label: 'Event', value: selectedEvent.title },
+                { icon: <LocationOn sx={{ fontSize: 16 }} />, label: 'Location', value: selectedEvent.location },
+                { icon: <Person sx={{ fontSize: 16 }} />, label: 'Client', value: selectedEvent.client },
+              ].map((r, i) => (
+                <Box key={i} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Box sx={{ color: C.p2 }}>{r.icon}</Box>
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.72rem', fontWeight: 600, color: C.text3, minWidth: 60 }}>{r.label}</Typography>
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', fontWeight: 600, color: C.text }}>{r.value}</Typography>
+                </Box>
               ))}
-            </Box>
-          )}
-        </Paper>
-
-        {/* Legend */}
-        <Paper elevation={2} sx={{ p: 2 }}>
-          <Typography variant="h6" gutterBottom>
-            Legend
-          </Typography>
-          <Divider sx={{ mb: 2 }} />
-          
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: '#f44336' }} />
-              <Typography variant="body2">Court Hearings</Typography>
-            </Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: '#2196f3' }} />
-              <Typography variant="body2">Client Meetings</Typography>
-            </Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: '#ff9800' }} />
-              <Typography variant="body2">Filing Deadlines</Typography>
-            </Box>
-          </Box>
-        </Paper>
-      </Box>
-
-      {/* Event Details Dialog */}
-      <Dialog 
-        open={dialogOpen} 
-        onClose={() => setDialogOpen(false)}
-        maxWidth="sm"
-        fullWidth
-      >
-        <DialogTitle>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="h6">
-              {selectedEvent ? 'Event Details' : 'Add Reminder'}
-            </Typography>
-            <IconButton onClick={() => setDialogOpen(false)}>
-              <CloseIcon />
-            </IconButton>
-          </Box>
-        </DialogTitle>
-        <DialogContent>
-          {selectedEvent ? (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <TimeIcon color="action" />
-                <Typography variant="body1">
-                  <strong>Time:</strong> {selectedEvent.time}
-                </Typography>
-              </Box>
-              
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                {getEventIcon(selectedEvent.type)}
-                <Typography variant="body1">
-                  <strong>Event:</strong> {selectedEvent.title}
-                </Typography>
-              </Box>
-              
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <LocationIcon color="action" />
-                <Typography variant="body1">
-                  <strong>Location:</strong> {selectedEvent.location}
-                </Typography>
-              </Box>
-              
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <PersonIcon color="action" />
-                <Typography variant="body1">
-                  <strong>Client:</strong> {selectedEvent.client}
-                </Typography>
-              </Box>
-
-              <Chip 
-                label={selectedEvent.status.toUpperCase()} 
-                color={selectedEvent.status === 'completed' ? 'success' : 'warning'}
-                sx={{ alignSelf: 'flex-start' }}
+              <StatusBadge
+                label={selectedEvent.status.toUpperCase()}
+                color={selectedEvent.status === 'completed' ? C.green : C.amber}
+                bg={selectedEvent.status === 'completed' ? C.greenBg : C.amberBg}
               />
             </Box>
-          ) : (
-            <Box sx={{ textAlign: 'center', py: 3 }}>
-              <Typography variant="body1" color="text.secondary" gutterBottom>
-                No events scheduled for {selectedDate?.toLocaleDateString()}
-              </Typography>
-              <Button 
-                variant="contained" 
-                sx={{ mt: 2 }}
-                onClick={() => alert('Add reminder functionality coming soon!')}
-              >
-                Add Reminder
-              </Button>
-            </Box>
-          )}
-        </DialogContent>
-      </Dialog>
+          </GlassCard>
+        </Box>
+      )}
     </Box>
   )
 }

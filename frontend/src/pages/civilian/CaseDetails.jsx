@@ -1,30 +1,28 @@
-import { useState, useEffect } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
-import {
-  Box, Typography, Paper, Grid, Chip, Button, Divider,
-  List, ListItem, ListItemText, ListItemIcon, CircularProgress, Card, CardContent
-} from '@mui/material'
+/* ═══ Case Details — Azure Glass Theme ═══ */
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { Box, Typography, Skeleton } from '@mui/material';
 import {
   Description as DocIcon,
   Event as EventIcon,
   Gavel as GavelIcon,
   ArrowBack as BackIcon,
-  CheckCircle as CheckIcon
-} from '@mui/icons-material'
-import api from '../../api/axios'
+  CheckCircle as CheckIcon,
+  Download as DownloadIcon,
+} from '@mui/icons-material';
+import api from '../../api/axios';
+import { C, G, FF, MONO, GlassCard, PageWrapper, SectionHeader, StatusBadge } from './civilianTheme';
 
 export default function CaseDetails() {
-  const { id } = useParams()
-  const navigate = useNavigate()
-  const [caseData, setCase] = useState(null)
-  const [timeline, setTimeline] = useState([])
-  const [documents, setDocuments] = useState([])
-  const [hearings, setHearings] = useState([])
-  const [loading, setLoading] = useState(true)
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [caseData, setCase] = useState(null);
+  const [timeline, setTimeline] = useState([]);
+  const [documents, setDocuments] = useState([]);
+  const [hearings, setHearings] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchCaseDetails()
-  }, [id])
+  useEffect(() => { fetchCaseDetails(); }, [id]);
 
   const fetchCaseDetails = async () => {
     try {
@@ -32,174 +30,172 @@ export default function CaseDetails() {
         api.get(`/cases/${id}`),
         api.get(`/cases/${id}/timeline`).catch(() => ({ data: { timeline: [] } })),
         api.get(`/cases/${id}/documents`).catch(() => ({ data: { documents: [] } })),
-        api.get(`/cases/${id}/hearings`).catch(() => ({ data: { hearings: [] } }))
-      ])
-
-      setCase(caseRes.data.case)
-      setTimeline(timelineRes.data.timeline || [])
-      setDocuments(docsRes.data.documents || [])
-      setHearings(hearingsRes.data.hearings || [])
+        api.get(`/cases/${id}/hearings`).catch(() => ({ data: { hearings: [] } })),
+      ]);
+      setCase(caseRes.data.case);
+      setTimeline(timelineRes.data.timeline || []);
+      setDocuments(docsRes.data.documents || []);
+      setHearings(hearingsRes.data.hearings || []);
     } catch (error) {
-      console.error('Error fetching case details:', error)
+      console.error('Error fetching case details:', error);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   if (loading) {
     return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-        <CircularProgress />
-      </Box>
-    )
+      <PageWrapper>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {[1, 2, 3].map(i => <Skeleton key={i} variant="rounded" height={80} sx={{ bgcolor: 'rgba(255,255,255,0.04)', borderRadius: '16px' }} />)}
+        </Box>
+      </PageWrapper>
+    );
   }
 
   if (!caseData) {
     return (
-      <Box sx={{ textAlign: 'center', py: 8 }}>
-        <Typography variant="h6" color="text.secondary">
-          Case not found
-        </Typography>
-        <Button onClick={() => navigate('/civilian/my-cases')} sx={{ mt: 2 }}>
-          Back to Cases
-        </Button>
-      </Box>
-    )
+      <PageWrapper>
+        <Box sx={{ textAlign: 'center', py: 10 }}>
+          <GavelIcon sx={{ fontSize: 60, color: C.textD, mb: 2 }} />
+          <Typography sx={{ fontFamily: FF, fontSize: '1.1rem', color: C.text3, fontWeight: 600 }}>Case not found</Typography>
+          <Box onClick={() => navigate('/civilian/my-cases')}
+            sx={{ mt: 3, display: 'inline-block', px: 4, py: 1.2, borderRadius: '12px', background: G.primary, fontFamily: FF, fontSize: '0.85rem', fontWeight: 600, color: '#fff', cursor: 'pointer', transition: 'all 0.2s', '&:hover': { transform: 'translateY(-2px)' } }}>
+            Back to Cases
+          </Box>
+        </Box>
+      </PageWrapper>
+    );
   }
 
-  return (
-    <Box>
-      <Button
-        startIcon={<BackIcon />}
-        onClick={() => navigate('/civilian/my-cases')}
-        sx={{ mb: 2 }}
-      >
-        Back to Cases
-      </Button>
+  const fmt = (d) => new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  const statusC = caseData.status === 'ACTIVE' ? { c: C.emerald, bg: C.greenBg } : caseData.status === 'PENDING' ? { c: C.amber, bg: C.amberBg } : { c: C.text3, bg: C.surface };
 
-      <Paper elevation={2} sx={{ p: 3, mb: 3 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', mb: 2 }}>
+  return (
+    <PageWrapper>
+      {/* Back */}
+      <Box onClick={() => navigate('/civilian/my-cases')}
+        sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, fontFamily: FF, fontSize: '0.82rem', color: C.text3, cursor: 'pointer', mb: 3, transition: 'color 0.2s', '&:hover': { color: C.p2 } }}>
+        <BackIcon sx={{ fontSize: 18 }} /> Back to Cases
+      </Box>
+
+      {/* Case Header Card */}
+      <GlassCard sx={{ p: 3.5, mb: 3, position: 'relative', overflow: 'hidden' }} hover={false} delay={0.1}>
+        <Box sx={{ position: 'absolute', top: -30, right: -30, width: 120, height: 120, borderRadius: '50%', background: G.primary, opacity: 0.08 }} />
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
           <Box>
-            <Typography variant="h5" gutterBottom>
-              {caseData.cnr_number}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Filed on {new Date(caseData.filing_date).toLocaleDateString()}
-            </Typography>
+            <Typography sx={{ fontFamily: MONO, fontSize: '1.2rem', fontWeight: 700, color: C.text, mb: 0.5 }}>{caseData.cnr_number}</Typography>
+            <Typography sx={{ fontFamily: FF, fontSize: '0.78rem', color: C.text3 }}>Filed on {fmt(caseData.filing_date)}</Typography>
           </Box>
-          <Chip label={caseData.status} color="primary" />
+          <StatusBadge label={caseData.status} color={statusC.c} bg={statusC.bg} />
         </Box>
 
-        <Divider sx={{ my: 2 }} />
+        <Box sx={{ borderTop: `1px solid ${C.glassB}`, pt: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2 }}>
+          {[
+            { label: 'Petitioner', value: caseData.petitioner_name },
+            { label: 'Respondent', value: caseData.respondent_name },
+            { label: 'Case Type', value: caseData.case_type || 'CIVIL' },
+            { label: 'Outcome', value: caseData.outcome || 'Pending' },
+          ].map((item, i) => (
+            <Box key={i}>
+              <Typography sx={{ fontFamily: FF, fontSize: '0.65rem', color: C.text3, textTransform: 'uppercase', letterSpacing: '0.1em', mb: 0.3 }}>{item.label}</Typography>
+              <Typography sx={{ fontFamily: FF, fontSize: '0.88rem', fontWeight: 600, color: C.text }}>{item.value}</Typography>
+            </Box>
+          ))}
+        </Box>
+      </GlassCard>
 
-        <Grid container spacing={3}>
-          <Grid item xs={12} md={6}>
-            <Typography variant="subtitle2" color="text.secondary">Petitioner</Typography>
-            <Typography variant="body1">{caseData.petitioner_name}</Typography>
-          </Grid>
-          <Grid item xs={12} md={6}>
-            <Typography variant="subtitle2" color="text.secondary">Respondent</Typography>
-            <Typography variant="body1">{caseData.respondent_name}</Typography>
-          </Grid>
-          <Grid item xs={12} md={6}>
-            <Typography variant="subtitle2" color="text.secondary">Case Type</Typography>
-            <Typography variant="body1">{caseData.case_type || 'CIVIL'}</Typography>
-          </Grid>
-          <Grid item xs={12} md={6}>
-            <Typography variant="subtitle2" color="text.secondary">Outcome</Typography>
-            <Typography variant="body1">{caseData.outcome || 'Pending'}</Typography>
-          </Grid>
-        </Grid>
-      </Paper>
+      {/* Two Column Grid */}
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 3 }}>
 
-      <Grid container spacing={3}>
         {/* Timeline */}
-        <Grid item xs={12} md={6}>
-          <Paper elevation={2} sx={{ p: 3 }}>
-            <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center' }}>
-              <GavelIcon sx={{ mr: 1 }} />
-              Case Timeline
-            </Typography>
+        <Box>
+          <SectionHeader label="History" title="Case Timeline" delay={0.2} />
+          <GlassCard sx={{ p: 3 }} hover={false} delay={0.25}>
             {timeline.length === 0 ? (
-              <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>
-                No timeline events yet
-              </Typography>
+              <Box sx={{ textAlign: 'center', py: 4 }}>
+                <GavelIcon sx={{ fontSize: 40, color: C.textD, mb: 1 }} />
+                <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', color: C.text3 }}>No timeline events yet</Typography>
+              </Box>
             ) : (
-              <Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {timeline.map((event, index) => (
-                  <Card key={index} variant="outlined" sx={{ mb: 2 }}>
-                    <CardContent>
-                      <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                        <CheckIcon color="primary" sx={{ mr: 1 }} />
-                        <Typography variant="subtitle2">{event.title}</Typography>
-                      </Box>
-                      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                        {event.description}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        {new Date(event.date).toLocaleDateString()}
-                      </Typography>
-                    </CardContent>
-                  </Card>
+                  <GlassCard key={index} sx={{ p: 2.5 }} delay={0.3 + index * 0.05}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
+                      <CheckIcon sx={{ color: C.p2, fontSize: 18 }} />
+                      <Typography sx={{ fontFamily: FF, fontSize: '0.85rem', fontWeight: 600, color: C.text }}>{event.title}</Typography>
+                    </Box>
+                    <Typography sx={{ fontFamily: FF, fontSize: '0.78rem', color: C.text2, mb: 1 }}>{event.description}</Typography>
+                    <Typography sx={{ fontFamily: MONO, fontSize: '0.68rem', color: C.text3 }}>{fmt(event.date)}</Typography>
+                  </GlassCard>
                 ))}
               </Box>
             )}
-          </Paper>
-        </Grid>
+          </GlassCard>
+        </Box>
 
         {/* Documents & Hearings */}
-        <Grid item xs={12} md={6}>
-          <Paper elevation={2} sx={{ p: 3, mb: 3 }}>
-            <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center' }}>
-              <DocIcon sx={{ mr: 1 }} />
-              Documents
-            </Typography>
+        <Box>
+          {/* Documents */}
+          <SectionHeader label="Files" title="Documents" delay={0.2} />
+          <GlassCard sx={{ p: 3, mb: 3 }} hover={false} delay={0.25}>
             {documents.length === 0 ? (
-              <Typography variant="body2" color="text.secondary">
-                No documents uploaded yet
-              </Typography>
+              <Box sx={{ textAlign: 'center', py: 4 }}>
+                <DocIcon sx={{ fontSize: 40, color: C.textD, mb: 1 }} />
+                <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', color: C.text3 }}>No documents uploaded yet</Typography>
+              </Box>
             ) : (
-              <List>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 {documents.map((doc, index) => (
-                  <ListItem key={index}>
-                    <ListItemIcon>
-                      <DocIcon />
-                    </ListItemIcon>
-                    <ListItemText
-                      primary={doc.file_name}
-                      secondary={`Uploaded on ${new Date(doc.uploaded_at).toLocaleDateString()}`}
-                    />
-                    <Button size="small">Download</Button>
-                  </ListItem>
+                  <Box key={index} sx={{
+                    display: 'flex', alignItems: 'center', gap: 2, px: 2, py: 1.5,
+                    borderRadius: '12px', bgcolor: C.surface, border: `1px solid ${C.glassB}`,
+                    transition: 'all 0.2s', '&:hover': { bgcolor: C.surfaceH, borderColor: `${C.p2}30` },
+                  }}>
+                    <DocIcon sx={{ color: C.p2, fontSize: 20 }} />
+                    <Box sx={{ flex: 1 }}>
+                      <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', fontWeight: 600, color: C.text }}>{doc.file_name}</Typography>
+                      <Typography sx={{ fontFamily: MONO, fontSize: '0.68rem', color: C.text3 }}>Uploaded on {fmt(doc.uploaded_at)}</Typography>
+                    </Box>
+                    <Box sx={{ fontFamily: FF, fontSize: '0.72rem', fontWeight: 600, color: C.p2, cursor: 'pointer', '&:hover': { color: C.sky } }}>
+                      <DownloadIcon sx={{ fontSize: 18 }} />
+                    </Box>
+                  </Box>
                 ))}
-              </List>
+              </Box>
             )}
-          </Paper>
+          </GlassCard>
 
-          <Paper elevation={2} sx={{ p: 3 }}>
-            <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center' }}>
-              <EventIcon sx={{ mr: 1 }} />
-              Hearing Schedule
-            </Typography>
+          {/* Hearings */}
+          <SectionHeader label="Schedule" title="Hearing Schedule" delay={0.3} />
+          <GlassCard sx={{ p: 3 }} hover={false} delay={0.35}>
             {hearings.length === 0 ? (
-              <Typography variant="body2" color="text.secondary">
-                No hearings scheduled yet
-              </Typography>
+              <Box sx={{ textAlign: 'center', py: 4 }}>
+                <EventIcon sx={{ fontSize: 40, color: C.textD, mb: 1 }} />
+                <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', color: C.text3 }}>No hearings scheduled yet</Typography>
+              </Box>
             ) : (
-              <List>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 {hearings.map((hearing, index) => (
-                  <ListItem key={index}>
-                    <ListItemText
-                      primary={new Date(hearing.hearing_date).toLocaleDateString()}
-                      secondary={hearing.notes || 'No notes'}
-                    />
-                  </ListItem>
+                  <Box key={index} sx={{
+                    display: 'flex', alignItems: 'center', gap: 2, px: 2, py: 1.5,
+                    borderRadius: '12px', bgcolor: C.surface, border: `1px solid ${C.glassB}`,
+                    transition: 'all 0.2s', '&:hover': { bgcolor: C.surfaceH },
+                  }}>
+                    <EventIcon sx={{ color: C.amber, fontSize: 20 }} />
+                    <Box>
+                      <Typography sx={{ fontFamily: MONO, fontSize: '0.82rem', fontWeight: 600, color: C.text }}>
+                        {fmt(hearing.hearing_date)}
+                      </Typography>
+                      <Typography sx={{ fontFamily: FF, fontSize: '0.72rem', color: C.text3 }}>{hearing.notes || 'No notes'}</Typography>
+                    </Box>
+                  </Box>
                 ))}
-              </List>
+              </Box>
             )}
-          </Paper>
-        </Grid>
-      </Grid>
-    </Box>
-  )
+          </GlassCard>
+        </Box>
+      </Box>
+    </PageWrapper>
+  );
 }

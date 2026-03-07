@@ -1,0 +1,280 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage[margin=0.7in]{geometry}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{pdflscape}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[C]{\small\bfseries CivicEye -- Data Flow Diagrams}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\onehalfspacing
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Data Flow Diagrams}\\[0.3cm]
+{\large CivicEye -- Digital Court Case Management System}\\[0.2cm]
+\rule{\textwidth}{0.4pt}
+\end{center}
+
+\tableofcontents
+\newpage
+
+%% ============================================================
+%%  LEVEL 0 -- CONTEXT DIAGRAM
+%% ============================================================
+\section{Level 0 -- Context Diagram}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    entity/.style={rectangle, draw=black, minimum width=4cm, minimum height=1.8cm,
+                   font=\Large\bfseries, align=center, thick},
+    process/.style={circle, draw=black, minimum size=5cm,
+                    font=\Large\bfseries, align=center, thick},
+    biarr/.style={{Stealth[length=4mm]}-{Stealth[length=4mm]}, thick},
+]
+    \node[process] (sys) at (0,0) {LEXINODE};
+
+    \node[entity] (civ) at (-7, 5) {CIVILIAN};
+    \node[entity] (adm) at (7, 5) {ADMIN};
+    \node[entity] (jud) at (-7, -5) {JUDGE};
+    \node[entity] (law) at (7, -5) {LAWYER};
+
+    \draw[biarr] (civ) -- (sys);
+    \draw[biarr] (adm) -- (sys);
+    \draw[biarr] (jud) -- (sys);
+    \draw[biarr] (law) -- (sys);
+\end{tikzpicture}
+\caption{Level 0 DFD -- Context Diagram}
+\label{fig:dfd-level0}
+\end{figure}
+
+\newpage
+
+%% ============================================================
+%%  LEVEL 1 -- CIVILIAN MODULE
+%% ============================================================
+\begin{landscape}
+\section{Level 1 DFD -- Civilian Module}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    entity/.style={rectangle, draw=black, minimum width=3.5cm, minimum height=1.3cm,
+                   font=\large\bfseries, align=center, thick},
+    process/.style={circle, draw=black, minimum size=2.5cm,
+                    font=\normalsize\bfseries, align=center, thick},
+    store/.style={cylinder, draw=black, shape border rotate=90, minimum width=2.5cm,
+                  minimum height=1.2cm, aspect=0.2, font=\normalsize\bfseries, align=center, thick},
+    biarr/.style={{Stealth[length=3mm]}-{Stealth[length=3mm]}, thick},
+]
+    \node[entity] (civ) at (10, 11) {CIVILIAN};
+
+    % Processes row
+    \node[process] (p1) at (0, 7)    {LOGIN};
+    \node[process] (p2) at (5, 7)    {FILE\\CASE};
+    \node[process] (p3) at (10, 7)   {TRACK\\CASES};
+    \node[process] (p4) at (15, 7)   {VIEW\\NOTICES};
+    \node[process] (p5) at (20, 7)   {LEGAL\\ASSISTANT};
+
+    % Database tables row
+    \node[store] (d1) at (0, 3)      {USERS};
+    \node[store] (d2) at (5, 3)      {CASES};
+    \node[store] (d3) at (10, 3)     {EVIDENCE};
+    \node[store] (d4) at (15, 3)     {NOTICES};
+    \node[store] (d5) at (20, 3)     {AI SERVICE};
+
+    % Entity to Processes
+    \draw[biarr] (civ) -- (p1);
+    \draw[biarr] (civ) -- (p2);
+    \draw[biarr] (civ) -- (p3);
+    \draw[biarr] (civ) -- (p4);
+    \draw[biarr] (civ) -- (p5);
+
+    % Each process to its database table(s)
+    \draw[biarr] (p1) -- (d1);         % Login uses USERS table
+    \draw[biarr] (p2) -- (d2);         % File Case uses CASES table
+    \draw[biarr] (p2.south east) -- (d3.north west); % File Case also stores EVIDENCE
+    \draw[biarr] (p3) -- (d2);         % Track Cases reads CASES table
+    \draw[biarr] (p4) -- (d4);         % View Notices reads NOTICES table
+    \draw[biarr] (p5) -- (d5);         % Legal Assistant calls AI SERVICE
+\end{tikzpicture}
+\caption{Level 1 DFD -- Civilian Module}
+\label{fig:dfd-civilian}
+\end{figure}
+\end{landscape}
+
+%% ============================================================
+%%  LEVEL 1 -- LAWYER MODULE
+%% ============================================================
+\begin{landscape}
+\section{Level 1 DFD -- Lawyer Module}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    entity/.style={rectangle, draw=black, minimum width=3.5cm, minimum height=1.3cm,
+                   font=\large\bfseries, align=center, thick},
+    process/.style={circle, draw=black, minimum size=2.5cm,
+                    font=\normalsize\bfseries, align=center, thick},
+    store/.style={cylinder, draw=black, shape border rotate=90, minimum width=2.5cm,
+                  minimum height=1.2cm, aspect=0.2, font=\normalsize\bfseries, align=center, thick},
+    biarr/.style={{Stealth[length=3mm]}-{Stealth[length=3mm]}, thick},
+]
+    \node[entity] (law) at (10, 11) {LAWYER};
+
+    % Processes row
+    \node[process] (p1) at (0, 7)    {REGISTER};
+    \node[process] (p2) at (5, 7)    {FILE\\CASE};
+    \node[process] (p3) at (10, 7)   {VIEW\\DOCKET};
+    \node[process] (p4) at (15, 7)   {MANAGE\\CLIENTS};
+    \node[process] (p5) at (20, 7)   {OCR\\SCANNER};
+
+    % Database tables row
+    \node[store] (d1) at (0, 3)      {USERS};
+    \node[store] (d2) at (5, 3)      {CASES};
+    \node[store] (d3) at (10, 3)     {EVIDENCE};
+    \node[store] (d4) at (15, 3)     {LAWYER STATS};
+    \node[store] (d5) at (20, 3)     {AI SERVICE};
+
+    % Entity to Processes
+    \draw[biarr] (law) -- (p1);
+    \draw[biarr] (law) -- (p2);
+    \draw[biarr] (law) -- (p3);
+    \draw[biarr] (law) -- (p4);
+    \draw[biarr] (law) -- (p5);
+
+    % Each process to its database table(s)
+    \draw[biarr] (p1) -- (d1);         % Register writes USERS table
+    \draw[biarr] (p1.south east) -- (d4.north west); % Register also creates LAWYER STATS
+    \draw[biarr] (p2) -- (d2);         % File Case writes CASES table
+    \draw[biarr] (p2.south east) -- (d3.north west); % File Case stores EVIDENCE
+    \draw[biarr] (p3) -- (d2);         % View Docket reads CASES
+    \draw[biarr] (p4) -- (d4);         % Manage Clients reads LAWYER STATS
+    \draw[biarr] (p5) -- (d5);         % OCR Scanner calls AI SERVICE
+\end{tikzpicture}
+\caption{Level 1 DFD -- Lawyer Module}
+\label{fig:dfd-lawyer}
+\end{figure}
+\end{landscape}
+
+%% ============================================================
+%%  LEVEL 1 -- JUDGE MODULE
+%% ============================================================
+\begin{landscape}
+\section{Level 1 DFD -- Judge Module}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    entity/.style={rectangle, draw=black, minimum width=3.5cm, minimum height=1.3cm,
+                   font=\large\bfseries, align=center, thick},
+    process/.style={circle, draw=black, minimum size=2.5cm,
+                    font=\normalsize\bfseries, align=center, thick},
+    store/.style={cylinder, draw=black, shape border rotate=90, minimum width=2.5cm,
+                  minimum height=1.2cm, aspect=0.2, font=\normalsize\bfseries, align=center, thick},
+    biarr/.style={{Stealth[length=3mm]}-{Stealth[length=3mm]}, thick},
+]
+    \node[entity] (jud) at (10, 11) {JUDGE};
+
+    % Processes row
+    \node[process] (p1) at (0, 7)    {VIEW\\PENDING};
+    \node[process] (p2) at (5, 7)    {REVIEW\\CASE};
+    \node[process] (p3) at (10, 7)   {MAKE\\DECISION};
+    \node[process] (p4) at (15, 7)   {SCHEDULE\\HEARING};
+    \node[process] (p5) at (20, 7)   {CASE\\SUMMARIZER};
+
+    % Database tables row
+    \node[store] (d1) at (0, 3)      {CASES};
+    \node[store] (d2) at (5, 3)      {EVIDENCE};
+    \node[store] (d3) at (10, 3)     {NOTICES};
+    \node[store] (d4) at (15, 3)     {HEARINGS};
+    \node[store] (d5) at (20, 3)     {AI SERVICE};
+
+    % Entity to Processes
+    \draw[biarr] (jud) -- (p1);
+    \draw[biarr] (jud) -- (p2);
+    \draw[biarr] (jud) -- (p3);
+    \draw[biarr] (jud) -- (p4);
+    \draw[biarr] (jud) -- (p5);
+
+    % Each process to its database table(s)
+    \draw[biarr] (p1) -- (d1);         % View Pending reads CASES
+    \draw[biarr] (p2) -- (d2);         % Review Case reads EVIDENCE
+    \draw[biarr] (p3) -- (d1);         % Make Decision updates CASES
+    \draw[biarr] (p3) -- (d3);         % Make Decision creates NOTICES
+    \draw[biarr] (p4) -- (d4);         % Schedule Hearing writes HEARINGS
+    \draw[biarr] (p5) -- (d5);         % Case Summarizer calls AI SERVICE
+\end{tikzpicture}
+\caption{Level 1 DFD -- Judge Module}
+\label{fig:dfd-judge}
+\end{figure}
+\end{landscape}
+
+%% ============================================================
+%%  LEVEL 1 -- ADMIN MODULE
+%% ============================================================
+\begin{landscape}
+\section{Level 1 DFD -- Admin Module}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    entity/.style={rectangle, draw=black, minimum width=3.5cm, minimum height=1.3cm,
+                   font=\large\bfseries, align=center, thick},
+    process/.style={circle, draw=black, minimum size=2.5cm,
+                    font=\normalsize\bfseries, align=center, thick},
+    store/.style={cylinder, draw=black, shape border rotate=90, minimum width=2.5cm,
+                  minimum height=1.2cm, aspect=0.2, font=\normalsize\bfseries, align=center, thick},
+    biarr/.style={{Stealth[length=3mm]}-{Stealth[length=3mm]}, thick},
+]
+    \node[entity] (adm) at (10, 11) {ADMIN};
+
+    % Processes row
+    \node[process] (p1) at (0, 7)    {VERIFY\\LAWYERS};
+    \node[process] (p2) at (5, 7)    {CREATE\\JUDGE};
+    \node[process] (p3) at (10, 7)   {MANAGE\\USERS};
+    \node[process] (p4) at (15, 7)   {SYSTEM\\STATS};
+    \node[process] (p5) at (20, 7)   {AUDIT\\LOGS};
+
+    % Database tables row
+    \node[store] (d1) at (0, 3)      {USERS};
+    \node[store] (d2) at (5, 3)      {LAWYER STATS};
+    \node[store] (d3) at (10, 3)     {CASES};
+    \node[store] (d4) at (15, 3)     {EVIDENCE};
+    \node[store] (d5) at (20, 3)     {AUDIT LOGS};
+
+    % Entity to Processes
+    \draw[biarr] (adm) -- (p1);
+    \draw[biarr] (adm) -- (p2);
+    \draw[biarr] (adm) -- (p3);
+    \draw[biarr] (adm) -- (p4);
+    \draw[biarr] (adm) -- (p5);
+
+    % Each process to its database table(s)
+    \draw[biarr] (p1) -- (d1);         % Verify Lawyers reads/writes USERS
+    \draw[biarr] (p1.south east) -- (d2.north west); % Also reads LAWYER STATS
+    \draw[biarr] (p2) -- (d1);         % Create Judge writes USERS
+    \draw[biarr] (p3) -- (d1);         % Manage Users reads USERS
+    \draw[biarr] (p4) -- (d3);         % System Stats reads CASES
+    \draw[biarr] (p4.south east) -- (d4.north west); % Also reads EVIDENCE
+    \draw[biarr] (p5) -- (d5);         % Audit Logs reads AUDIT LOGS table
+\end{tikzpicture}
+\caption{Level 1 DFD -- Admin Module}
+\label{fig:dfd-admin}
+\end{figure}
+\end{landscape}
+
+\end{document}

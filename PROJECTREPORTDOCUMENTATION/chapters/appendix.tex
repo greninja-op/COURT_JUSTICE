@@ -1,0 +1,196 @@
+\chapter{Appendix}
+
+\section{Database Schema (SQL)}
+
+\begin{lstlisting}[language=SQL, caption={Core Database Schema}, label={lst:schema}]
+-- 1. Users
+CREATE TABLE IF NOT EXISTS users (
+    id SERIAL PRIMARY KEY,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL,
+    role VARCHAR(50) NOT NULL
+      CHECK (role IN ('CIVILIAN','LAWYER','JUDGE','ADMIN')),
+    full_name VARCHAR(255),
+    phone VARCHAR(20),
+    address TEXT,
+    linked_lawyer_id INT REFERENCES users(id),
+    employee_id VARCHAR(50),
+    court_hall_number VARCHAR(20),
+    is_verified BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- 2. Cases
+CREATE TABLE IF NOT EXISTS cases (
+    id SERIAL PRIMARY KEY,
+    cnr_number VARCHAR(50) UNIQUE NOT NULL,
+    petitioner_id INT REFERENCES users(id),
+    petitioner_name VARCHAR(255) NOT NULL,
+    respondent_name VARCHAR(255) NOT NULL,
+    case_type VARCHAR(50) DEFAULT 'CIVIL',
+    case_description TEXT,
+    lawyer_id INT REFERENCES users(id),
+    judge_id INT REFERENCES users(id),
+    status VARCHAR(50) DEFAULT 'FILED'
+      CHECK (status IN ('FILED','HEARING',
+        'VERDICT_PENDING','DISPOSED','CLOSED')),
+    outcome TEXT CHECK (outcome IN
+      ('WIN','LOSS','SETTLED','ALLOWED','DISMISSED')),
+    judge_notes TEXT,
+    is_urgent BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT NOW(),
+    filing_date DATE DEFAULT CURRENT_DATE
+);
+
+-- 3. Hearings
+CREATE TABLE IF NOT EXISTS hearings (
+    id SERIAL PRIMARY KEY,
+    case_id INT REFERENCES cases(id) ON DELETE CASCADE,
+    hearing_date DATE NOT NULL,
+    hearing_time VARCHAR(20),
+    judge_notes TEXT, notes TEXT,
+    next_action VARCHAR(100),
+    status VARCHAR(50) DEFAULT 'SCHEDULED',
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- 4. Evidence
+CREATE TABLE IF NOT EXISTS evidence (
+    id SERIAL PRIMARY KEY,
+    case_id INT REFERENCES cases(id) ON DELETE CASCADE,
+    file_name VARCHAR(255) NOT NULL,
+    minio_path VARCHAR(500) NOT NULL,
+    file_hash VARCHAR(64) NOT NULL,
+    file_size BIGINT,
+    uploaded_by INT REFERENCES users(id),
+    uploaded_at TIMESTAMP DEFAULT NOW()
+);
+
+-- 5. Lawyer Stats
+CREATE TABLE IF NOT EXISTS lawyer_stats (
+    id SERIAL PRIMARY KEY,
+    user_id INT REFERENCES users(id) UNIQUE,
+    bar_council_id VARCHAR(100),
+    total_cases INT DEFAULT 0,
+    wins INT DEFAULT 0, losses INT DEFAULT 0,
+    win_rate DECIMAL(5,2) DEFAULT 0.00,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- 6. Notices
+CREATE TABLE IF NOT EXISTS notices (
+    id SERIAL PRIMARY KEY,
+    user_id INT REFERENCES users(id) ON DELETE CASCADE,
+    case_id INT REFERENCES cases(id) ON DELETE CASCADE,
+    title VARCHAR(255) NOT NULL,
+    message TEXT NOT NULL,
+    type VARCHAR(50) DEFAULT 'NOTICE'
+      CHECK (type IN ('NOTICE','ORDER','SUMMONS','JUDGMENT')),
+    read_status BOOLEAN DEFAULT FALSE,
+    file_url TEXT,
+    issued_date TIMESTAMP DEFAULT NOW(),
+    created_at TIMESTAMP DEFAULT NOW()
+);
+\end{lstlisting}
+
+\section{Docker Compose Configuration}
+
+\begin{lstlisting}[caption={Docker Compose Services (docker-compose.yml)}, label={lst:docker}]
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: civiceye
+      POSTGRES_USER: civiceye_user
+      POSTGRES_PASSWORD: civiceye_pass
+    ports: ["5433:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U civiceye_user"]
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    ports: ["9000:9000", "9001:9001"]
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  backend:
+    build: ./backend
+    ports: ["3000:3000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      minio: { condition: service_healthy }
+
+  frontend:
+    build: ./frontend
+    ports: ["5174:5174"]
+    depends_on:
+      backend: { condition: service_healthy }
+
+  nginx:
+    image: nginx:alpine
+    ports: ["80:80"]
+\end{lstlisting}
+
+\section{Project Directory Structure}
+
+\begin{lstlisting}[caption={Complete Project Directory Structure}, label={lst:structure}]
+COURT JUSTICE/
++-- backend/
+|   +-- src/
+|   |   +-- config/       (4 files: database, minio, redis)
+|   |   +-- controllers/  (7 files: auth, case, judge,
+|   |   |                  admin, dashboard, notice, user)
+|   |   +-- database/     (schema.sql, seed.sql)
+|   |   +-- middleware/    (auth.js: JWT + RBAC)
+|   |   +-- routes/       (13 route files)
+|   |   +-- server.js
+|   +-- package.json
+|   +-- Dockerfile
++-- frontend/
+|   +-- src/
+|   |   +-- App.jsx         (Root with 50+ imports)
+|   |   +-- api/axios.js    (API bridge)
+|   |   +-- components/     (7 layout components)
+|   |   +-- pages/
+|   |       +-- admin/      (11 pages)
+|   |       +-- civilian/   (9 pages)
+|   |       +-- judge/      (9 pages)
+|   |       +-- lawyer/     (10 pages)
+|   +-- package.json
+|   +-- vite.config.js
++-- docker-compose.yml      (6 services)
++-- nginx/nginx.conf
++-- ARCHITECTURE.md
++-- README.md
+\end{lstlisting}
+
+\section{Environment Variables}
+
+\begin{table}[H]
+\centering
+\caption{Backend Environment Variables (.env)}
+\label{tab:env}
+\begin{tabularx}{\textwidth}{|l|X|}
+\hline
+\textbf{Variable} & \textbf{Purpose} \\
+\hline
+\texttt{DB\_HOST}, \texttt{DB\_PORT}, \texttt{DB\_USER}, \texttt{DB\_PASSWORD}, \texttt{DB\_NAME} & PostgreSQL connection \\
+\hline
+\texttt{JWT\_SECRET} & Secret key for JWT signing \\
+\hline
+\texttt{MINIO\_ENDPOINT}, \texttt{MINIO\_PORT}, \texttt{MINIO\_ACCESS\_KEY}, \texttt{MINIO\_SECRET\_KEY} & MinIO storage connection \\
+\hline
+\texttt{AI\_SERVICE\_URL} & Python AI microservice URL \\
+\hline
+\texttt{PORT} & Backend server port (default: 3000) \\
+\hline
+\end{tabularx}
+\end{table}

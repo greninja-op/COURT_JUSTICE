@@ -1,23 +1,26 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  Box, Typography, Paper, Stepper, Step, StepLabel, Button,
-  TextField, FormControl, InputLabel, Select, MenuItem, Grid,
-  RadioGroup, FormControlLabel, Radio, FormLabel, Alert, Dialog,
-  DialogTitle, DialogContent, DialogActions, Container
+  Box, Typography, Grid, TextField, MenuItem, RadioGroup,
+  FormControlLabel, Radio
 } from '@mui/material'
 import {
-  ArrowBack as BackIcon,
-  ArrowForward as NextIcon,
-  Send as SubmitIcon,
-  Upload as UploadIcon,
-  CheckCircle as SuccessIcon
+  ArrowBack, ArrowForward, Send, Upload, CheckCircle
 } from '@mui/icons-material'
+import { C, G, FF, MONO, GlassCard, SectionHeader } from './lawyerTheme'
 
-// Mock Data
+const inputSx = {
+  '& .MuiOutlinedInput-root': {
+    fontFamily: FF, fontSize: '0.82rem', color: C.text, borderRadius: '12px', bgcolor: C.surface,
+    '& fieldset': { borderColor: C.glassB }, '&:hover fieldset': { borderColor: `${C.p2}50` },
+    '&.Mui-focused fieldset': { borderColor: C.p2 },
+  },
+  '& .MuiInputLabel-root': { fontFamily: FF, fontSize: '0.78rem', color: C.text3 },
+  '& .MuiInputLabel-root.Mui-focused': { color: C.p2 },
+}
+
 const clientList = ['Amit Kumar', 'Green Earth NGO', 'Priya Raj']
 const caseTypes = ['Writ Petition', 'Bail Application', 'Civil Suit']
-
 const steps = ['Case Details', 'Petition Text', 'Upload Evidence']
 
 export default function FileNewCase() {
@@ -25,341 +28,199 @@ export default function FileNewCase() {
   const [activeStep, setActiveStep] = useState(0)
   const [successDialog, setSuccessDialog] = useState(false)
   const [diaryNumber, setDiaryNumber] = useState('')
-  
-  // Step 1 - Case Details
   const [client, setClient] = useState('')
   const [respondent, setRespondent] = useState('')
   const [caseType, setCaseType] = useState('')
   const [urgency, setUrgency] = useState('Normal')
-  
-  // Step 2 - Petition Text
   const [petitionText, setPetitionText] = useState('')
-  
-  // Step 3 - Uploads
   const [vakalathnama, setVakalathnama] = useState(null)
   const [evidence, setEvidence] = useState(null)
 
   const handleNext = () => {
-    if (activeStep === 0) {
-      if (!client || !respondent || !caseType) {
-        alert('Please fill in all required fields')
-        return
-      }
-    }
-    
-    if (activeStep === 1) {
-      if (!petitionText.trim()) {
-        alert('Please paste your petition content')
-        return
-      }
-    }
-    
-    setActiveStep((prevStep) => prevStep + 1)
+    if (activeStep === 0 && (!client || !respondent || !caseType)) return
+    if (activeStep === 1 && !petitionText.trim()) return
+    setActiveStep(s => s + 1)
   }
-
-  const handleBack = () => {
-    setActiveStep((prevStep) => prevStep - 1)
-  }
-
+  const handleBack = () => setActiveStep(s => s - 1)
   const handleSubmit = () => {
-    if (!vakalathnama) {
-      alert('Please upload the signed Vakalathnama (required)')
-      return
-    }
-
-    const generatedDiaryNumber = `2026/${String(Math.floor(Math.random() * 1000) + 1).padStart(3, '0')}`
-    setDiaryNumber(generatedDiaryNumber)
+    if (!vakalathnama) return
+    setDiaryNumber(`2026/${String(Math.floor(Math.random() * 1000) + 1).padStart(3, '0')}`)
     setSuccessDialog(true)
   }
-
-  const handleCloseSuccess = () => {
-    setSuccessDialog(false)
-    navigate('/lawyer')
-  }
-
-  const handleFileChange = (setter) => (event) => {
-    const file = event.target.files[0]
-    if (file) {
-      setter(file)
-    }
-  }
+  const handleFileChange = (setter) => (e) => { if (e.target.files[0]) setter(e.target.files[0]) }
 
   return (
-    <Container maxWidth="xl" disableGutters>
-      <Box sx={{ px: 2 }}>
-        {/* Header */}
-        <Box sx={{ mb: 3 }}>
-          <Typography variant="h4" sx={{ color: 'warning.main', fontWeight: 600 }}>
-            Digital Filing Counter
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Submit a new lawsuit to the High Court Registry
-          </Typography>
+    <Box>
+      <SectionHeader label="Digital Filing Counter" title="File New Case" />
+
+      {/* Stepper */}
+      <GlassCard sx={{ px: 3, py: 2, mb: 2.5 }} delay={0.1} hover={false}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          {steps.map((label, i) => (
+            <Box key={label} sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 1 }}>
+              <Box sx={{
+                width: 28, height: 28, borderRadius: '50%', flexShrink: 0,
+                background: i <= activeStep ? G.primary : C.surface,
+                border: i <= activeStep ? 'none' : `1px solid ${C.glassB}`,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                transition: 'all 0.3s',
+              }}>
+                <Typography sx={{ fontFamily: MONO, fontSize: '0.7rem', fontWeight: 700, color: i <= activeStep ? '#fff' : C.text3 }}>{i + 1}</Typography>
+              </Box>
+              <Typography sx={{ fontFamily: FF, fontSize: '0.75rem', fontWeight: i === activeStep ? 700 : 500, color: i <= activeStep ? C.text : C.text3 }}>{label}</Typography>
+              {i < steps.length - 1 && <Box sx={{ flex: 1, height: 1, bgcolor: i < activeStep ? C.p2 : C.glassB, mx: 1 }} />}
+            </Box>
+          ))}
         </Box>
+      </GlassCard>
 
-        {/* Progress Stepper */}
-        <Paper elevation={3} sx={{ p: 3, mb: 3 }}>
-          <Stepper activeStep={activeStep}>
-            {steps.map((label) => (
-              <Step key={label}>
-                <StepLabel>{label}</StepLabel>
-              </Step>
-            ))}
-          </Stepper>
-        </Paper>
-
-        {/* Form Content */}
-        <Paper elevation={3} sx={{ p: 4, minHeight: 500 }}>
-          {/* Step 1: Case Details (The Metadata) */}
-          {activeStep === 0 && (
-            <Box>
-              <Typography variant="h6" gutterBottom sx={{ mb: 3, color: 'warning.main' }}>
-                Step 1: Case Details
-              </Typography>
-
-              <Grid container spacing={3}>
-                <Grid item xs={12} md={6}>
-                  <FormControl fullWidth required>
-                    <InputLabel>Who is the Client?</InputLabel>
-                    <Select
-                      value={client}
-                      label="Who is the Client?"
-                      onChange={(e) => setClient(e.target.value)}
-                    >
-                      {clientList.map((name) => (
-                        <MenuItem key={name} value={name}>
-                          {name}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                </Grid>
-
-                <Grid item xs={12} md={6}>
-                  <TextField
-                    fullWidth
-                    required
-                    label="Who is the Respondent?"
-                    placeholder="Enter respondent name"
-                    value={respondent}
-                    onChange={(e) => setRespondent(e.target.value)}
-                  />
-                </Grid>
-
-                <Grid item xs={12} md={6}>
-                  <FormControl fullWidth required>
-                    <InputLabel>Case Type</InputLabel>
-                    <Select
-                      value={caseType}
-                      label="Case Type"
-                      onChange={(e) => setCaseType(e.target.value)}
-                    >
-                      {caseTypes.map((type) => (
-                        <MenuItem key={type} value={type}>
-                          {type}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                </Grid>
-
-                <Grid item xs={12} md={6}>
-                  <FormControl component="fieldset">
-                    <FormLabel component="legend">Urgency Level</FormLabel>
-                    <RadioGroup
-                      row
-                      value={urgency}
-                      onChange={(e) => setUrgency(e.target.value)}
-                    >
-                      <FormControlLabel value="Normal" control={<Radio />} label="Normal" />
-                      <FormControlLabel value="Urgent" control={<Radio />} label="Urgent" />
-                    </RadioGroup>
-                  </FormControl>
-                </Grid>
+      {/* Form Content */}
+      <GlassCard sx={{ p: 3, minHeight: 400 }} delay={0.2} hover={false}>
+        {activeStep === 0 && (
+          <Box>
+            <Typography sx={{ fontFamily: FF, fontSize: '0.9rem', fontWeight: 700, color: C.p2, mb: 2.5 }}>Step 1: Case Details</Typography>
+            <Grid container spacing={2.5}>
+              <Grid item xs={12} md={6}>
+                <TextField select fullWidth label="Who is the Client?" value={client} onChange={e => setClient(e.target.value)} sx={inputSx}>
+                  {clientList.map(n => <MenuItem key={n} value={n} sx={{ fontFamily: FF, fontSize: '0.82rem' }}>{n}</MenuItem>)}
+                </TextField>
               </Grid>
-
-              <Alert severity="info" sx={{ mt: 3 }}>
-                <Typography variant="body2">
-                  <strong>Note:</strong> Ensure all party details are accurate before proceeding to the next step.
-                </Typography>
-              </Alert>
-            </Box>
-          )}
-
-          {/* Step 2: Petition Text (The Content) */}
-          {activeStep === 1 && (
-            <Box>
-              <Typography variant="h6" gutterBottom sx={{ mb: 3, color: 'warning.main' }}>
-                Step 2: Petition Text
+              <Grid item xs={12} md={6}>
+                <TextField fullWidth label="Who is the Respondent?" value={respondent} onChange={e => setRespondent(e.target.value)} sx={inputSx} />
+              </Grid>
+              <Grid item xs={12} md={6}>
+                <TextField select fullWidth label="Case Type" value={caseType} onChange={e => setCaseType(e.target.value)} sx={inputSx}>
+                  {caseTypes.map(t => <MenuItem key={t} value={t} sx={{ fontFamily: FF, fontSize: '0.82rem' }}>{t}</MenuItem>)}
+                </TextField>
+              </Grid>
+              <Grid item xs={12} md={6}>
+                <Typography sx={{ fontFamily: FF, fontSize: '0.75rem', fontWeight: 600, color: C.text3, mb: 1 }}>Urgency Level</Typography>
+                <RadioGroup row value={urgency} onChange={e => setUrgency(e.target.value)}>
+                  {['Normal', 'Urgent'].map(u => (
+                    <FormControlLabel key={u} value={u} label={u}
+                      control={<Radio size="small" sx={{ color: C.text3, '&.Mui-checked': { color: C.p2 } }} />}
+                      sx={{ '& .MuiFormControlLabel-label': { fontFamily: FF, fontSize: '0.82rem', color: C.text } }}
+                    />
+                  ))}
+                </RadioGroup>
+              </Grid>
+            </Grid>
+            <Box sx={{ mt: 2.5, p: 2, borderRadius: '12px', bgcolor: C.blueBg, border: `1px solid ${C.sky}20` }}>
+              <Typography sx={{ fontFamily: FF, fontSize: '0.75rem', color: C.sky }}>
+                <strong>Note:</strong> Ensure all party details are accurate before proceeding.
               </Typography>
-
-              <TextField
-                fullWidth
-                multiline
-                rows={22}
-                required
-                label="Paste Petition Draft"
-                placeholder="Copy and paste your petition content from MS Word here..."
-                value={petitionText}
-                onChange={(e) => setPetitionText(e.target.value)}
-                sx={{ 
-                  '& textarea': {
-                    fontFamily: 'monospace',
-                    fontSize: '0.9rem',
-                    lineHeight: 1.6
-                  }
-                }}
-              />
-
-              <Alert severity="info" sx={{ mt: 3 }}>
-                <Typography variant="body2">
-                  <strong>Tip:</strong> This text will be stored in the system so the Judge can search and review it later. Ensure it's complete and properly formatted.
-                </Typography>
-              </Alert>
             </Box>
-          )}
+          </Box>
+        )}
 
-          {/* Step 3: Upload Evidence (The Files) */}
-          {activeStep === 2 && (
-            <Box>
-              <Typography variant="h6" gutterBottom sx={{ mb: 3, color: 'warning.main' }}>
-                Step 3: Upload Evidence
-              </Typography>
+        {activeStep === 1 && (
+          <Box>
+            <Typography sx={{ fontFamily: FF, fontSize: '0.9rem', fontWeight: 700, color: C.p2, mb: 2.5 }}>Step 2: Petition Text</Typography>
+            <TextField fullWidth multiline rows={18} label="Paste Petition Draft" value={petitionText}
+              onChange={e => setPetitionText(e.target.value)}
+              sx={{ ...inputSx, '& textarea': { fontFamily: MONO, fontSize: '0.82rem', lineHeight: 1.7, color: C.text } }}
+            />
+          </Box>
+        )}
 
-              <Grid container spacing={3}>
-                {/* Signed Vakalathnama */}
-                <Grid item xs={12}>
-                  <Paper variant="outlined" sx={{ p: 3, bgcolor: 'warning.50', borderColor: 'warning.main' }}>
-                    <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-                      Signed Vakalathnama (Required) *
+        {activeStep === 2 && (
+          <Box>
+            <Typography sx={{ fontFamily: FF, fontSize: '0.9rem', fontWeight: 700, color: C.p2, mb: 2.5 }}>Step 3: Upload Evidence</Typography>
+            <Grid container spacing={2.5}>
+              <Grid item xs={12}>
+                <GlassCard sx={{ p: 2.5, border: `1px solid ${C.p2}25` }} hover={false}>
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.85rem', fontWeight: 700, color: C.text, mb: 0.5 }}>Signed Vakalathnama *</Typography>
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.72rem', color: C.text3, mb: 1.5 }}>Upload signed authorization (PDF only)</Typography>
+                  <Box component="label" sx={{
+                    display: 'inline-flex', alignItems: 'center', gap: 0.8,
+                    px: 2, py: 0.8, borderRadius: '10px', cursor: 'pointer',
+                    background: G.primary, transition: 'all 0.25s',
+                    '&:hover': { transform: 'translateY(-1px)', boxShadow: `0 4px 15px ${C.p1}40` },
+                  }}>
+                    <Upload sx={{ fontSize: 16, color: '#fff' }} />
+                    <Typography sx={{ fontFamily: FF, fontSize: '0.75rem', fontWeight: 600, color: '#fff' }}>
+                      {vakalathnama ? `✓ ${vakalathnama.name}` : 'Choose PDF'}
                     </Typography>
-                    <Typography variant="body2" color="text.secondary" gutterBottom sx={{ mb: 2 }}>
-                      Upload the signed authorization document (PDF only)
-                    </Typography>
-                    <Button
-                      variant="contained"
-                      component="label"
-                      startIcon={<UploadIcon />}
-                      color="warning"
-                    >
-                      {vakalathnama ? `✓ ${vakalathnama.name}` : 'Choose PDF File'}
-                      <input
-                        type="file"
-                        hidden
-                        accept=".pdf"
-                        onChange={handleFileChange(setVakalathnama)}
-                      />
-                    </Button>
-                  </Paper>
-                </Grid>
-
-                {/* Affidavits & Evidence */}
-                <Grid item xs={12}>
-                  <Paper variant="outlined" sx={{ p: 3, bgcolor: 'grey.50' }}>
-                    <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-                      Affidavits & Evidence (Optional)
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary" gutterBottom sx={{ mb: 2 }}>
-                      Upload supporting documents (PDF or Images)
-                    </Typography>
-                    <Button
-                      variant="outlined"
-                      component="label"
-                      startIcon={<UploadIcon />}
-                    >
+                    <input type="file" hidden accept=".pdf" onChange={handleFileChange(setVakalathnama)} />
+                  </Box>
+                </GlassCard>
+              </Grid>
+              <Grid item xs={12}>
+                <GlassCard sx={{ p: 2.5 }} hover={false}>
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.85rem', fontWeight: 700, color: C.text, mb: 0.5 }}>Affidavits & Evidence (Optional)</Typography>
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.72rem', color: C.text3, mb: 1.5 }}>Upload supporting documents</Typography>
+                  <Box component="label" sx={{
+                    display: 'inline-flex', alignItems: 'center', gap: 0.8,
+                    px: 2, py: 0.8, borderRadius: '10px', cursor: 'pointer',
+                    bgcolor: C.surface, border: `1px solid ${C.glassB}`, transition: 'all 0.25s',
+                    '&:hover': { bgcolor: C.surfaceH, borderColor: `${C.p2}30` },
+                  }}>
+                    <Upload sx={{ fontSize: 16, color: C.text3 }} />
+                    <Typography sx={{ fontFamily: FF, fontSize: '0.75rem', fontWeight: 600, color: C.text2 }}>
                       {evidence ? `✓ ${evidence.name}` : 'Choose File'}
-                      <input
-                        type="file"
-                        hidden
-                        accept=".pdf,.jpg,.jpeg,.png"
-                        onChange={handleFileChange(setEvidence)}
-                      />
-                    </Button>
-                  </Paper>
-                </Grid>
+                    </Typography>
+                    <input type="file" hidden accept=".pdf,.jpg,.jpeg,.png" onChange={handleFileChange(setEvidence)} />
+                  </Box>
+                </GlassCard>
               </Grid>
+            </Grid>
+          </Box>
+        )}
+      </GlassCard>
 
-              <Alert severity="success" sx={{ mt: 3 }}>
-                <Typography variant="body2">
-                  <strong>Ready to Submit:</strong> Your filing will be sent to the Registry for verification. You'll receive a Diary Number upon successful submission.
-                </Typography>
-              </Alert>
-            </Box>
-          )}
-        </Paper>
-
-        {/* Navigation Footer */}
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 3 }}>
-          <Button
-            variant="outlined"
-            startIcon={<BackIcon />}
-            onClick={handleBack}
-            disabled={activeStep === 0}
-            size="large"
-          >
-            Back
-          </Button>
-
-          {activeStep < steps.length - 1 ? (
-            <Button
-              variant="contained"
-              color="warning"
-              endIcon={<NextIcon />}
-              onClick={handleNext}
-              size="large"
-            >
-              Next
-            </Button>
-          ) : (
-            <Button
-              variant="contained"
-              color="success"
-              endIcon={<SubmitIcon />}
-              onClick={handleSubmit}
-              size="large"
-              sx={{ fontWeight: 'bold', px: 4 }}
-            >
-              Submit Filing
-            </Button>
-          )}
+      {/* Navigation */}
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 2.5, animation: 'jFadeUp 0.5s ease both 0.3s' }}>
+        <Box onClick={activeStep > 0 ? handleBack : undefined} sx={{
+          px: 2.5, py: 1, borderRadius: '12px', cursor: activeStep > 0 ? 'pointer' : 'default',
+          bgcolor: C.surface, border: `1px solid ${C.glassB}`, display: 'flex', alignItems: 'center', gap: 0.8,
+          opacity: activeStep === 0 ? 0.4 : 1, transition: 'all 0.25s',
+          '&:hover': activeStep > 0 ? { bgcolor: C.surfaceH } : {},
+        }}>
+          <ArrowBack sx={{ fontSize: 16, color: C.text3 }} />
+          <Typography sx={{ fontFamily: FF, fontSize: '0.78rem', fontWeight: 600, color: C.text2 }}>Back</Typography>
         </Box>
-
-        {/* Success Dialog */}
-        <Dialog open={successDialog} onClose={handleCloseSuccess} maxWidth="sm" fullWidth>
-          <DialogTitle sx={{ textAlign: 'center', pt: 4 }}>
-            <SuccessIcon sx={{ fontSize: 80, color: 'success.main', mb: 2 }} />
-            <Typography variant="h5" fontWeight="bold" color="success.main">
-              Filing Successful!
-            </Typography>
-          </DialogTitle>
-          <DialogContent sx={{ textAlign: 'center', pb: 2 }}>
-            <Typography variant="h6" gutterBottom sx={{ mt: 2 }}>
-              Your Diary Number is:
-            </Typography>
-            <Paper elevation={3} sx={{ p: 2, bgcolor: 'success.light', display: 'inline-block', mt: 1 }}>
-              <Typography variant="h4" fontWeight="bold" color="success.dark">
-                {diaryNumber}
-              </Typography>
-            </Paper>
-            <Typography variant="body1" color="text.secondary" sx={{ mt: 3 }}>
-              Sent to Registry for Verification
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-              You will be notified once the case is admitted by the Judge
-            </Typography>
-          </DialogContent>
-          <DialogActions sx={{ justifyContent: 'center', pb: 3 }}>
-            <Button 
-              variant="contained" 
-              color="success" 
-              onClick={handleCloseSuccess}
-              size="large"
-            >
-              Return to Dashboard
-            </Button>
-          </DialogActions>
-        </Dialog>
+        {activeStep < steps.length - 1 ? (
+          <Box onClick={handleNext} sx={{
+            px: 2.5, py: 1, borderRadius: '12px', cursor: 'pointer',
+            background: G.primary, display: 'flex', alignItems: 'center', gap: 0.8,
+            transition: 'all 0.25s', '&:hover': { transform: 'translateY(-1px)', boxShadow: `0 4px 15px ${C.p1}40` },
+          }}>
+            <Typography sx={{ fontFamily: FF, fontSize: '0.78rem', fontWeight: 600, color: '#fff' }}>Next</Typography>
+            <ArrowForward sx={{ fontSize: 16, color: '#fff' }} />
+          </Box>
+        ) : (
+          <Box onClick={handleSubmit} sx={{
+            px: 3, py: 1, borderRadius: '12px', cursor: 'pointer',
+            background: `linear-gradient(135deg, ${C.green}, ${C.emerald})`, display: 'flex', alignItems: 'center', gap: 0.8,
+            transition: 'all 0.25s', '&:hover': { transform: 'translateY(-1px)', boxShadow: `0 4px 15px ${C.green}40` },
+          }}>
+            <Typography sx={{ fontFamily: FF, fontSize: '0.78rem', fontWeight: 700, color: '#fff' }}>Submit Filing</Typography>
+            <Send sx={{ fontSize: 16, color: '#fff' }} />
+          </Box>
+        )}
       </Box>
-    </Container>
+
+      {/* Success Overlay */}
+      {successDialog && (
+        <Box sx={{ position: 'fixed', inset: 0, bgcolor: 'rgba(0,0,0,0.6)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <GlassCard sx={{ width: 400, p: 4, textAlign: 'center', animation: 'jScaleIn 0.3s ease both' }} hover={false}>
+            <CheckCircle sx={{ fontSize: 64, color: C.green, mb: 2 }} />
+            <Typography sx={{ fontFamily: FF, fontSize: '1.2rem', fontWeight: 700, color: C.green, mb: 1 }}>Filing Successful!</Typography>
+            <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', color: C.text3, mb: 2 }}>Your Diary Number is:</Typography>
+            <Box sx={{ display: 'inline-block', px: 3, py: 1.5, borderRadius: '14px', bgcolor: C.greenBg, border: `1px solid ${C.green}30`, mb: 2 }}>
+              <Typography sx={{ fontFamily: MONO, fontSize: '1.4rem', fontWeight: 700, color: C.green }}>{diaryNumber}</Typography>
+            </Box>
+            <Typography sx={{ fontFamily: FF, fontSize: '0.75rem', color: C.text3, mb: 3 }}>Sent to Registry for Verification</Typography>
+            <Box onClick={() => { setSuccessDialog(false); navigate('/lawyer') }} sx={{
+              py: 1, borderRadius: '12px', cursor: 'pointer',
+              background: `linear-gradient(135deg, ${C.green}, ${C.emerald})`,
+              transition: 'all 0.25s', '&:hover': { transform: 'translateY(-1px)' },
+            }}>
+              <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', fontWeight: 600, color: '#fff' }}>Return to Dashboard</Typography>
+            </Box>
+          </GlassCard>
+        </Box>
+      )}
+    </Box>
   )
 }

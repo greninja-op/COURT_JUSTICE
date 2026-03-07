@@ -1,606 +1,229 @@
-import React, { useState } from 'react';
+import React, { useState } from 'react'
 import {
-  Box,
-  Typography,
-  Button,
-  TextField,
-  InputAdornment,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Paper,
-  Chip,
-  IconButton,
-  MenuItem,
-  Grid,
-  Tooltip,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Divider,
-  List,
-  ListItem,
-  ListItemText
-} from '@mui/material';
+  Box, Typography, Grid, Table, TableBody, TableCell, TableHead, TableRow,
+  IconButton, TextField, InputAdornment, MenuItem
+} from '@mui/material'
 import {
-  Search,
-  FilterList,
-  Add as AddIcon,
-  Visibility as ViewIcon,
-  Gavel as GavelIcon,
-  History as HistoryIcon,
-  Close as CloseIcon,
-  Description as DescriptionIcon,
-  CalendarToday as CalendarIcon,
-  LocationOn as LocationIcon,
-  Gavel as ActsIcon
-} from '@mui/icons-material';
-import { useNavigate } from 'react-router-dom';
+  Search, FilterList, Add, Visibility, History, Close,
+  CalendarToday, LocationOn, Gavel, Description
+} from '@mui/icons-material'
+import { useNavigate } from 'react-router-dom'
+import { C, G, FF, MONO, GlassCard, SectionHeader, StatusBadge, tableHeaderSx, tableCellSx } from './lawyerTheme'
 
-const MyDocket = () => {
-  const navigate = useNavigate();
+const inputSx = {
+  '& .MuiOutlinedInput-root': {
+    fontFamily: FF, fontSize: '0.82rem', color: C.text,
+    borderRadius: '12px', bgcolor: C.surface,
+    '& fieldset': { borderColor: C.glassB },
+    '&:hover fieldset': { borderColor: `${C.p2}50` },
+    '&.Mui-focused fieldset': { borderColor: C.p2 },
+  },
+  '& .MuiInputLabel-root': { fontFamily: FF, fontSize: '0.78rem', color: C.text3 },
+  '& .MuiInputLabel-root.Mui-focused': { color: C.p2 },
+}
 
-  // --- "BACKEND" MOCK DATA ---
-  const [cases, setCases] = useState([
-    {
-      id: 1,
-      cnr: "KLHC010012342025",
-      client: "Amit Kumar",
-      type: "Writ Petition (Civil)",
-      opponent: "State of Kerala",
-      nextHearing: "2026-02-12",
-      stage: "Admission",
-      status: "Active",
-      priority: "High",
-      acts: "IPC Section 379, 411",
-      filingDate: "2026-01-25",
-      policeStation: "Palarivattom PS",
-      history: [
-        { date: "2026-02-12", event: "Hearing scheduled", status: "upcoming" },
-        { date: "2026-02-01", event: "Counter filed by Respondent", status: "completed" },
-        { date: "2026-01-25", event: "Case Filed", status: "completed" }
-      ]
-    },
-    {
-      id: 2,
-      cnr: "KLHC010056782025",
-      client: "Priya Raj",
-      type: "Bail Application",
-      opponent: "Circle Inspector, Kochi",
-      nextHearing: "2026-02-15",
-      stage: "Hearing",
-      status: "Active",
-      priority: "Critical",
-      acts: "NDPS Act Section 20(b)(ii)(C)",
-      filingDate: "2026-01-28",
-      policeStation: "Ernakulam Central PS",
-      history: [
-        { date: "2026-02-15", event: "Bail hearing scheduled", status: "upcoming" },
-        { date: "2026-02-05", event: "Public Prosecutor filed objections", status: "completed" },
-        { date: "2026-01-30", event: "Notice issued to State", status: "completed" },
-        { date: "2026-01-28", event: "Bail application filed", status: "completed" }
-      ]
-    },
-    {
-      id: 3,
-      cnr: "KLHC010099882024",
-      client: "Green Earth NGO",
-      type: "Public Interest Litigation",
-      opponent: "Industrial Corp Ltd",
-      nextHearing: "2026-03-01",
-      stage: "Evidence",
-      status: "Pending",
-      priority: "Medium",
-      acts: "Environment Protection Act 1986, Water Act 1974",
-      filingDate: "2024-11-15",
-      policeStation: "N/A",
-      history: [
-        { date: "2026-03-01", event: "Evidence hearing scheduled", status: "upcoming" },
-        { date: "2026-01-20", event: "Expert witness testimony recorded", status: "completed" },
-        { date: "2025-12-10", event: "Site inspection completed", status: "completed" },
-        { date: "2025-10-05", event: "Respondent filed counter affidavit", status: "completed" },
-        { date: "2024-11-15", event: "PIL filed", status: "completed" }
-      ]
-    },
-    {
-      id: 4,
-      cnr: "KLHC010044332024",
-      client: "Sarah Thomas",
-      type: "Divorce Petition",
-      opponent: "Mathew Thomas",
-      nextHearing: "N/A",
-      stage: "Verdict Reserved",
-      status: "Closed",
-      priority: "Low",
-      acts: "Hindu Marriage Act Section 13(1)(ia)",
-      filingDate: "2024-03-10",
-      policeStation: "N/A",
-      history: [
-        { date: "2026-01-15", event: "Verdict reserved by court", status: "completed" },
-        { date: "2025-12-20", event: "Final arguments concluded", status: "completed" },
-        { date: "2025-11-10", event: "Cross-examination completed", status: "completed" },
-        { date: "2025-09-05", event: "Evidence stage began", status: "completed" },
-        { date: "2024-03-10", event: "Divorce petition filed", status: "completed" }
-      ]
-    }
-  ]);
+const mockCases = [
+  { id: 1, cnr: 'KLHC010012342025', client: 'Amit Kumar', type: 'Writ Petition (Civil)', opponent: 'State of Kerala', nextHearing: '2026-02-12', stage: 'Admission', status: 'Active', priority: 'High', acts: 'IPC Section 379, 411', filingDate: '2026-01-25', policeStation: 'Palarivattom PS', history: [{ date: '2026-02-12', event: 'Hearing scheduled', status: 'upcoming' }, { date: '2026-02-01', event: 'Counter filed by Respondent', status: 'completed' }, { date: '2026-01-25', event: 'Case Filed', status: 'completed' }] },
+  { id: 2, cnr: 'KLHC010056782025', client: 'Priya Raj', type: 'Bail Application', opponent: 'Circle Inspector, Kochi', nextHearing: '2026-02-15', stage: 'Hearing', status: 'Active', priority: 'Critical', acts: 'NDPS Act Section 20(b)(ii)(C)', filingDate: '2026-01-28', policeStation: 'Ernakulam Central PS', history: [{ date: '2026-02-15', event: 'Bail hearing scheduled', status: 'upcoming' }, { date: '2026-02-05', event: 'Public Prosecutor filed objections', status: 'completed' }, { date: '2026-01-28', event: 'Bail application filed', status: 'completed' }] },
+  { id: 3, cnr: 'KLHC010099882024', client: 'Green Earth NGO', type: 'Public Interest Litigation', opponent: 'Industrial Corp Ltd', nextHearing: '2026-03-01', stage: 'Evidence', status: 'Pending', priority: 'Medium', acts: 'Environment Protection Act 1986', filingDate: '2024-11-15', policeStation: 'N/A', history: [{ date: '2026-03-01', event: 'Evidence hearing scheduled', status: 'upcoming' }, { date: '2024-11-15', event: 'PIL filed', status: 'completed' }] },
+  { id: 4, cnr: 'KLHC010044332024', client: 'Sarah Thomas', type: 'Divorce Petition', opponent: 'Mathew Thomas', nextHearing: 'N/A', stage: 'Verdict Reserved', status: 'Closed', priority: 'Low', acts: 'Hindu Marriage Act Section 13(1)(ia)', filingDate: '2024-03-10', policeStation: 'N/A', history: [{ date: '2026-01-15', event: 'Verdict reserved', status: 'completed' }, { date: '2024-03-10', event: 'Divorce petition filed', status: 'completed' }] },
+]
 
-  // --- STATE FOR FILTERS ---
-  const [searchTerm, setSearchTerm] = useState("");
-  const [stageFilter, setStageFilter] = useState("All");
+const stageColors = { Admission: { c: C.sky, bg: C.blueBg }, Hearing: { c: C.p2, bg: C.violetBg }, Evidence: { c: C.amber, bg: C.amberBg }, 'Verdict Reserved': { c: C.emerald, bg: C.greenBg } }
+const priorityColors = { Critical: { c: C.red, bg: C.redBg }, High: { c: C.amber, bg: C.amberBg }, Medium: { c: C.sky, bg: C.blueBg }, Low: { c: C.text3, bg: C.surface } }
 
-  // --- MODAL STATES ---
-  const [detailsModalOpen, setDetailsModalOpen] = useState(false);
-  const [timelineModalOpen, setTimelineModalOpen] = useState(false);
-  const [selectedCase, setSelectedCase] = useState(null);
+export default function MyDocket() {
+  const navigate = useNavigate()
+  const [searchTerm, setSearchTerm] = useState('')
+  const [stageFilter, setStageFilter] = useState('All')
 
-  // --- MODAL HANDLERS ---
-  const handleOpenDetails = (caseData) => {
-    setSelectedCase(caseData);
-    setDetailsModalOpen(true);
-  };
+  const [detailCase, setDetailCase] = useState(null)
+  const [timelineCase, setTimelineCase] = useState(null)
 
-  const handleOpenTimeline = (caseData) => {
-    setSelectedCase(caseData);
-    setTimelineModalOpen(true);
-  };
+  const filtered = mockCases.filter(c => {
+    const s = searchTerm.toLowerCase()
+    const matchSearch = c.client.toLowerCase().includes(s) || c.cnr.toLowerCase().includes(s) || c.type.toLowerCase().includes(s)
+    const matchStage = stageFilter === 'All' || c.stage === stageFilter
+    return matchSearch && matchStage
+  })
 
-  const handleCloseModals = () => {
-    setDetailsModalOpen(false);
-    setTimelineModalOpen(false);
-    setSelectedCase(null);
-  };
-
-  // --- FILTER LOGIC ---
-  const filteredCases = cases.filter(c => {
-    const matchesSearch = 
-      c.client.toLowerCase().includes(searchTerm.toLowerCase()) || 
-      c.cnr.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.type.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStage = stageFilter === "All" || c.stage === stageFilter;
-    return matchesSearch && matchesStage;
-  });
-
-  const getStatusColor = (status) => {
-    switch(status) {
-      case 'Active': return 'success';
-      case 'Pending': return 'warning';
-      case 'Closed': return 'default';
-      default: return 'primary';
-    }
-  };
-
-  const getPriorityColor = (priority) => {
-    switch(priority) {
-      case 'Critical': return 'error';
-      case 'High': return 'warning';
-      default: return 'info';
-    }
-  };
-
-  const getStageColor = (stage) => {
-    switch(stage) {
-      case 'Admission': return 'info';
-      case 'Hearing': return 'primary';
-      case 'Evidence': return 'secondary';
-      case 'Verdict Reserved': return 'warning';
-      default: return 'default';
-    }
-  };
-
-  // Calculate quick stats
-  const totalCases = cases.length;
-  const hearingsThisWeek = cases.filter(c => {
-    if (c.nextHearing === 'N/A') return false;
-    const hearingDate = new Date(c.nextHearing);
-    const today = new Date();
-    const weekFromNow = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
-    return hearingDate >= today && hearingDate <= weekFromNow;
-  }).length;
-
-  // Check if hearing is urgent (today or tomorrow)
-  const isUrgentHearing = (dateStr) => {
-    if (dateStr === 'N/A') return false;
-    const hearingDate = new Date(dateStr);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    hearingDate.setHours(0, 0, 0, 0);
-    return hearingDate.getTime() === today.getTime() || hearingDate.getTime() === tomorrow.getTime();
-  };
+  const totalCases = mockCases.length
+  const hearingsThisWeek = mockCases.filter(c => {
+    if (c.nextHearing === 'N/A') return false
+    const d = new Date(c.nextHearing), now = new Date(), week = new Date(now.getTime() + 7 * 86400000)
+    return d >= now && d <= week
+  }).length
 
   return (
-    <Box sx={{ p: 3, bgcolor: '#f8fafc', minHeight: '100vh' }}>
-      {/* Header Section */}
-      <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-        <Box>
-          <Typography variant="h4" fontWeight="bold" color="primary.main">
-            My Docket
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Active Case Registry
-          </Typography>
-        </Box>
-        <Box display="flex" gap={2} alignItems="center">
-          {/* Quick Stats */}
-          <Chip 
-            label={`Total Cases: ${totalCases}`}
-            color="primary"
-            sx={{ fontWeight: 'bold', fontSize: '0.875rem' }}
-          />
-          <Chip 
-            label={`Hearings This Week: ${hearingsThisWeek}`}
-            color={hearingsThisWeek > 0 ? 'warning' : 'default'}
-            sx={{ fontWeight: 'bold', fontSize: '0.875rem' }}
-          />
-          <Button 
-            variant="contained" 
-            color="secondary"
-            startIcon={<AddIcon />} 
-            onClick={() => navigate('/lawyer/file-case')}
-            sx={{ borderRadius: 2, textTransform: 'none', px: 3 }}
-          >
-            File New Case
-          </Button>
+    <Box>
+      <SectionHeader label="Case Registry" title="My Docket" />
+
+      {/* Quick Stats + Action */}
+      <Box sx={{ display: 'flex', gap: 1.5, mb: 2.5, flexWrap: 'wrap', alignItems: 'center', animation: 'jFadeUp 0.5s ease both 0.1s' }}>
+        <StatusBadge label={`Total: ${totalCases}`} color={C.p2} bg={C.violetBg} />
+        <StatusBadge label={`This Week: ${hearingsThisWeek}`} color={C.amber} bg={C.amberBg} />
+        <Box sx={{ flex: 1 }} />
+        <Box onClick={() => navigate('/lawyer/file-case')} sx={{
+          px: 2, py: 0.8, borderRadius: '10px', cursor: 'pointer',
+          background: G.primary, display: 'flex', alignItems: 'center', gap: 0.5,
+          transition: 'all 0.25s', '&:hover': { transform: 'translateY(-1px)', boxShadow: `0 4px 15px ${C.p1}40` },
+        }}>
+          <Add sx={{ fontSize: 16, color: '#fff' }} />
+          <Typography sx={{ fontFamily: FF, fontSize: '0.75rem', fontWeight: 600, color: '#fff' }}>File New Case</Typography>
         </Box>
       </Box>
 
-      {/* Search & Filter Toolbar */}
-      <Paper elevation={0} sx={{ p: 2, mb: 3, borderRadius: 3, border: '1px solid #e2e8f0' }}>
-        <Grid container spacing={2} alignItems="center">
+      {/* Search & Filter */}
+      <GlassCard sx={{ p: 2, mb: 2.5 }} delay={0.15} hover={false}>
+        <Grid container spacing={2}>
           <Grid item xs={12} md={8}>
-            <TextField
-              fullWidth
-              placeholder="Search by CNR Number, Client Name, or Case Type..."
-              variant="outlined"
-              size="medium"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <Search color="action" />
-                  </InputAdornment>
-                ),
-              }}
+            <TextField fullWidth placeholder="Search by CNR, Client, or Case Type..." size="small"
+              value={searchTerm} onChange={e => setSearchTerm(e.target.value)} sx={inputSx}
+              InputProps={{ startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 18, color: C.text3 }} /></InputAdornment> }}
             />
           </Grid>
           <Grid item xs={12} md={4}>
-            <TextField
-              select
-              fullWidth
-              label="Filter by Case Stage"
-              size="medium"
-              value={stageFilter}
-              onChange={(e) => setStageFilter(e.target.value)}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <FilterList color="action" />
-                  </InputAdornment>
-                ),
-              }}
+            <TextField select fullWidth label="Case Stage" size="small"
+              value={stageFilter} onChange={e => setStageFilter(e.target.value)} sx={inputSx}
+              InputProps={{ startAdornment: <InputAdornment position="start"><FilterList sx={{ fontSize: 18, color: C.text3 }} /></InputAdornment> }}
             >
-              <MenuItem value="All">All Stages</MenuItem>
-              <MenuItem value="Admission">Admission</MenuItem>
-              <MenuItem value="Hearing">Hearing</MenuItem>
-              <MenuItem value="Evidence">Evidence</MenuItem>
-              <MenuItem value="Verdict Reserved">Verdict Reserved</MenuItem>
+              {['All', 'Admission', 'Hearing', 'Evidence', 'Verdict Reserved'].map(s => (
+                <MenuItem key={s} value={s} sx={{ fontFamily: FF, fontSize: '0.82rem' }}>{s === 'All' ? 'All Stages' : s}</MenuItem>
+              ))}
             </TextField>
           </Grid>
         </Grid>
-      </Paper>
+      </GlassCard>
 
       {/* Cases Table */}
-      <TableContainer 
-        component={Paper} 
-        elevation={0} 
-        sx={{ borderRadius: 3, border: '1px solid #e2e8f0' }}
-      >
-        <Table>
-          <TableHead sx={{ bgcolor: '#f1f5f9' }}>
+      <GlassCard sx={{ p: 0, overflow: 'hidden' }} delay={0.25}>
+        <Table size="small">
+          <TableHead>
             <TableRow>
-              <TableCell><strong>CNR Number</strong></TableCell>
-              <TableCell><strong>Client & Case Type</strong></TableCell>
-              <TableCell><strong>Court / Bench</strong></TableCell>
-              <TableCell><strong>Opposing Party</strong></TableCell>
-              <TableCell><strong>Next Hearing</strong></TableCell>
-              <TableCell><strong>Stage</strong></TableCell>
-              <TableCell align="center"><strong>Actions</strong></TableCell>
+              {['CNR Number', 'Client & Type', 'Opponent', 'Next Hearing', 'Stage', 'Priority', 'Actions'].map(h => (
+                <TableCell key={h} sx={tableHeaderSx}>{h}</TableCell>
+              ))}
             </TableRow>
           </TableHead>
           <TableBody>
-            {filteredCases.length > 0 ? (
-              filteredCases.map((row) => (
-                <TableRow key={row.id} hover sx={{ '&:hover': { bgcolor: '#f8fafc' } }}>
-                  <TableCell>
-                    <Typography 
-                      variant="body2" 
-                      fontFamily="monospace" 
-                      fontWeight="medium"
-                      sx={{ letterSpacing: '0.5px' }}
-                    >
-                      {row.cnr}
-                    </Typography>
-                  </TableCell>
-                  <TableCell>
-                    <Typography variant="subtitle2" fontWeight="bold" color="text.primary">
-                      {row.client}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {row.type}
-                    </Typography>
-                  </TableCell>
-                  <TableCell>
-                    <Typography variant="body2" color="text.secondary">
-                      High Court - Bench B
-                    </Typography>
-                  </TableCell>
-                  <TableCell>
-                    <Typography variant="body2">{row.opponent}</Typography>
-                  </TableCell>
-                  <TableCell>
-                    <Typography 
-                      variant="body2" 
-                      fontWeight={isUrgentHearing(row.nextHearing) ? 'bold' : 'medium'}
-                      color={
-                        row.nextHearing === 'N/A' 
-                          ? 'text.disabled' 
-                          : isUrgentHearing(row.nextHearing)
-                          ? 'error.main'
-                          : 'text.primary'
-                      }
-                    >
-                      {row.nextHearing}
-                    </Typography>
-                  </TableCell>
-                  <TableCell>
-                    <Chip 
-                      label={row.stage} 
-                      color={getStageColor(row.stage)} 
-                      size="small"
-                      sx={{ fontWeight: 'bold' }}
-                    />
-                  </TableCell>
-                  <TableCell align="center">
-                    <Tooltip title="View Case Details">
-                      <IconButton 
-                        color="primary" 
-                        size="small"
-                        onClick={() => handleOpenDetails(row)}
-                      >
-                        <ViewIcon />
-                      </IconButton>
-                    </Tooltip>
-                    <Tooltip title="Case History">
-                      <IconButton 
-                        color="default" 
-                        size="small"
-                        onClick={() => handleOpenTimeline(row)}
-                      >
-                        <HistoryIcon />
-                      </IconButton>
-                    </Tooltip>
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : (
+            {filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} align="center" sx={{ py: 8 }}>
-                  <GavelIcon sx={{ fontSize: 48, color: 'text.disabled', mb: 2 }} />
-                  <Typography variant="h6" color="text.secondary" gutterBottom>
-                    No Cases Found
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                    {searchTerm || stageFilter !== 'All' 
-                      ? 'Try adjusting your search or filter criteria'
-                      : 'Your docket is empty. Start by filing a new case.'}
-                  </Typography>
-                  {(searchTerm || stageFilter !== 'All') && (
-                    <Button 
-                      variant="outlined" 
-                      onClick={() => {
-                        setSearchTerm('');
-                        setStageFilter('All');
-                      }}
-                    >
-                      Clear All Filters
-                    </Button>
-                  )}
+                <TableCell colSpan={7} sx={{ ...tableCellSx, textAlign: 'center', py: 6 }}>
+                  <Gavel sx={{ fontSize: 40, color: C.text3, opacity: 0.3, mb: 1 }} />
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.85rem', color: C.text3 }}>No cases found</Typography>
                 </TableCell>
               </TableRow>
-            )}
+            ) : filtered.map(row => (
+              <TableRow key={row.id} sx={{ '&:hover': { bgcolor: C.surfaceH } }}>
+                <TableCell sx={{ ...tableCellSx, fontFamily: MONO, fontSize: '0.72rem', letterSpacing: '0.03em' }}>{row.cnr}</TableCell>
+                <TableCell sx={tableCellSx}>
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', fontWeight: 600, color: C.text }}>{row.client}</Typography>
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.68rem', color: C.text3 }}>{row.type}</Typography>
+                </TableCell>
+                <TableCell sx={tableCellSx}>{row.opponent}</TableCell>
+                <TableCell sx={{ ...tableCellSx, fontFamily: MONO, fontSize: '0.78rem', color: row.nextHearing === 'N/A' ? C.text3 : C.text }}>{row.nextHearing}</TableCell>
+                <TableCell sx={tableCellSx}>
+                  <StatusBadge label={row.stage} color={stageColors[row.stage]?.c || C.text3} bg={stageColors[row.stage]?.bg || C.surface} />
+                </TableCell>
+                <TableCell sx={tableCellSx}>
+                  <StatusBadge label={row.priority} color={priorityColors[row.priority]?.c || C.text3} bg={priorityColors[row.priority]?.bg || C.surface} />
+                </TableCell>
+                <TableCell sx={tableCellSx}>
+                  <Box sx={{ display: 'flex', gap: 0.5 }}>
+                    <IconButton size="small" onClick={() => setDetailCase(row)} sx={{ color: C.p2, '&:hover': { bgcolor: C.violetBg } }}>
+                      <Visibility sx={{ fontSize: 16 }} />
+                    </IconButton>
+                    <IconButton size="small" onClick={() => setTimelineCase(row)} sx={{ color: C.text3, '&:hover': { bgcolor: C.surface } }}>
+                      <History sx={{ fontSize: 16 }} />
+                    </IconButton>
+                  </Box>
+                </TableCell>
+              </TableRow>
+            ))}
           </TableBody>
         </Table>
-      </TableContainer>
+      </GlassCard>
 
-      {/* Case Details Modal */}
-      <Dialog 
-        open={detailsModalOpen} 
-        onClose={handleCloseModals}
-        maxWidth="md"
-        fullWidth
-      >
-        <DialogTitle sx={{ bgcolor: '#1976d2', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Box>
-            <Typography variant="h6" fontWeight="bold">
-              {selectedCase?.client} vs {selectedCase?.opponent}
-            </Typography>
-            <Typography variant="caption" sx={{ opacity: 0.9 }}>
-              CNR: {selectedCase?.cnr}
-            </Typography>
-          </Box>
-          <IconButton onClick={handleCloseModals} sx={{ color: 'white' }}>
-            <CloseIcon />
-          </IconButton>
-        </DialogTitle>
-        <DialogContent sx={{ mt: 2 }}>
-          <Grid container spacing={3}>
-            <Grid item xs={12} md={6}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                <ActsIcon color="primary" />
-                <Typography variant="subtitle2" color="text.secondary">
-                  Acts & Sections
+      {/* ── Case Detail Overlay ── */}
+      {detailCase && (
+        <Box sx={{ position: 'fixed', inset: 0, bgcolor: 'rgba(0,0,0,0.6)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          onClick={() => setDetailCase(null)}>
+          <GlassCard sx={{ width: 560, maxHeight: '80vh', overflow: 'auto', p: 0, animation: 'jScaleIn 0.3s ease both' }}
+            hover={false} onClick={e => e.stopPropagation()}>
+            <Box sx={{ px: 3, py: 2, background: G.primary, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Box>
+                <Typography sx={{ fontFamily: FF, fontSize: '0.95rem', fontWeight: 700, color: '#fff' }}>
+                  {detailCase.client} vs {detailCase.opponent}
                 </Typography>
+                <Typography sx={{ fontFamily: MONO, fontSize: '0.7rem', color: 'rgba(255,255,255,0.7)' }}>CNR: {detailCase.cnr}</Typography>
               </Box>
-              <Typography variant="body1" fontWeight="medium">
-                {selectedCase?.acts}
-              </Typography>
-            </Grid>
-            <Grid item xs={12} md={6}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                <CalendarIcon color="primary" />
-                <Typography variant="subtitle2" color="text.secondary">
-                  Filing Date
-                </Typography>
+              <IconButton onClick={() => setDetailCase(null)} sx={{ color: '#fff' }}><Close sx={{ fontSize: 18 }} /></IconButton>
+            </Box>
+            <Box sx={{ p: 3 }}>
+              <Grid container spacing={2.5}>
+                {[
+                  { icon: <Gavel />, label: 'Acts & Sections', value: detailCase.acts },
+                  { icon: <CalendarToday />, label: 'Filing Date', value: detailCase.filingDate },
+                  { icon: <LocationOn />, label: 'Police Station', value: detailCase.policeStation },
+                  { icon: <Description />, label: 'Case Type', value: detailCase.type },
+                ].map((item, i) => (
+                  <Grid item xs={6} key={i}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, mb: 0.5 }}>
+                      <Box sx={{ color: C.p2, fontSize: 16 }}>{item.icon}</Box>
+                      <Typography sx={{ fontFamily: FF, fontSize: '0.68rem', fontWeight: 600, color: C.text3, textTransform: 'uppercase' }}>{item.label}</Typography>
+                    </Box>
+                    <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', fontWeight: 600, color: C.text }}>{item.value}</Typography>
+                  </Grid>
+                ))}
+              </Grid>
+              <Box sx={{ mt: 3, p: 2, borderRadius: '12px', bgcolor: C.violetBg, border: `1px solid ${C.p2}20` }}>
+                <Typography sx={{ fontFamily: FF, fontSize: '0.68rem', color: C.text3, mb: 0.5 }}>Current Stage</Typography>
+                <StatusBadge label={detailCase.stage} color={stageColors[detailCase.stage]?.c || C.p2} bg={stageColors[detailCase.stage]?.bg || C.surface} />
               </Box>
-              <Typography variant="body1" fontWeight="medium">
-                {selectedCase?.filingDate}
-              </Typography>
-            </Grid>
-            <Grid item xs={12} md={6}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                <LocationIcon color="primary" />
-                <Typography variant="subtitle2" color="text.secondary">
-                  Police Station
-                </Typography>
-              </Box>
-              <Typography variant="body1" fontWeight="medium">
-                {selectedCase?.policeStation}
-              </Typography>
-            </Grid>
-            <Grid item xs={12} md={6}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                <DescriptionIcon color="primary" />
-                <Typography variant="subtitle2" color="text.secondary">
-                  Case Type
-                </Typography>
-              </Box>
-              <Typography variant="body1" fontWeight="medium">
-                {selectedCase?.type}
-              </Typography>
-            </Grid>
-          </Grid>
-          <Divider sx={{ my: 3 }} />
-          <Box sx={{ bgcolor: '#e3f2fd', p: 2, borderRadius: 2, border: '2px solid #1976d2' }}>
-            <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-              Current Status
-            </Typography>
-            <Chip 
-              label={selectedCase?.stage} 
-              color={getStageColor(selectedCase?.stage)} 
-              sx={{ fontWeight: 'bold', fontSize: '1rem', py: 2.5, px: 1 }}
-            />
-          </Box>
-        </DialogContent>
-        <DialogActions sx={{ p: 2, gap: 1 }}>
-          <Button onClick={handleCloseModals} variant="outlined">
-            Close
-          </Button>
-          <Button 
-            variant="contained" 
-            color="primary"
-            onClick={() => navigate(`/lawyer/case/${selectedCase?.id}`)}
-          >
-            View Full Case File
-          </Button>
-        </DialogActions>
-      </Dialog>
+            </Box>
+          </GlassCard>
+        </Box>
+      )}
 
-      {/* Case Timeline Modal */}
-      <Dialog 
-        open={timelineModalOpen} 
-        onClose={handleCloseModals}
-        maxWidth="sm"
-        fullWidth
-      >
-        <DialogTitle sx={{ bgcolor: '#424242', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Box>
-            <Typography variant="h6" fontWeight="bold">
-              Case History & Proceedings
-            </Typography>
-            <Typography variant="caption" sx={{ opacity: 0.9 }}>
-              {selectedCase?.client} - {selectedCase?.cnr}
-            </Typography>
-          </Box>
-          <IconButton onClick={handleCloseModals} sx={{ color: 'white' }}>
-            <CloseIcon />
-          </IconButton>
-        </DialogTitle>
-        <DialogContent sx={{ mt: 2 }}>
-          <List>
-            {selectedCase?.history?.map((event, index) => (
-              <React.Fragment key={index}>
-                <ListItem 
-                  sx={{ 
-                    pl: 0,
-                    position: 'relative',
-                    '&::before': index < selectedCase.history.length - 1 ? {
-                      content: '""',
-                      position: 'absolute',
-                      left: 19,
-                      top: 40,
-                      bottom: -20,
-                      width: 2,
-                      bgcolor: event.status === 'upcoming' ? '#1976d2' : '#bdbdbd'
-                    } : {}
-                  }}
-                >
-                  <Box
-                    sx={{
-                      width: 40,
-                      height: 40,
-                      borderRadius: '50%',
-                      bgcolor: event.status === 'upcoming' ? '#1976d2' : '#4caf50',
-                      color: 'white',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      mr: 2,
-                      flexShrink: 0,
-                      zIndex: 1
-                    }}
-                  >
-                    {event.status === 'upcoming' ? (
-                      <CalendarIcon fontSize="small" />
-                    ) : (
-                      <Typography variant="caption" fontWeight="bold">✓</Typography>
-                    )}
-                  </Box>
-                  <ListItemText
-                    primary={
-                      <Typography variant="body1" fontWeight="bold" color={event.status === 'upcoming' ? 'primary' : 'text.primary'}>
-                        {event.event}
-                      </Typography>
-                    }
-                    secondary={
-                      <Typography variant="body2" color="text.secondary">
-                        {event.date}
-                      </Typography>
-                    }
-                  />
-                  {event.status === 'upcoming' && (
-                    <Chip label="Upcoming" color="primary" size="small" />
+      {/* ── Timeline Overlay ── */}
+      {timelineCase && (
+        <Box sx={{ position: 'fixed', inset: 0, bgcolor: 'rgba(0,0,0,0.6)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          onClick={() => setTimelineCase(null)}>
+          <GlassCard sx={{ width: 480, maxHeight: '80vh', overflow: 'auto', p: 0, animation: 'jScaleIn 0.3s ease both' }}
+            hover={false} onClick={e => e.stopPropagation()}>
+            <Box sx={{ px: 3, py: 2, borderBottom: `1px solid ${C.glassB}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Box>
+                <Typography sx={{ fontFamily: FF, fontSize: '0.9rem', fontWeight: 700, color: C.text }}>Case History</Typography>
+                <Typography sx={{ fontFamily: FF, fontSize: '0.72rem', color: C.text3 }}>{timelineCase.client} — {timelineCase.cnr}</Typography>
+              </Box>
+              <IconButton onClick={() => setTimelineCase(null)} sx={{ color: C.text3 }}><Close sx={{ fontSize: 18 }} /></IconButton>
+            </Box>
+            <Box sx={{ p: 3 }}>
+              {timelineCase.history?.map((evt, i) => (
+                <Box key={i} sx={{ display: 'flex', gap: 2, mb: 2, position: 'relative' }}>
+                  {i < timelineCase.history.length - 1 && (
+                    <Box sx={{ position: 'absolute', left: 15, top: 32, bottom: -16, width: 2, bgcolor: evt.status === 'upcoming' ? C.p2 : C.glassB }} />
                   )}
-                </ListItem>
-                {index < selectedCase.history.length - 1 && <Divider sx={{ my: 1 }} />}
-              </React.Fragment>
-            ))}
-          </List>
-        </DialogContent>
-        <DialogActions sx={{ p: 2 }}>
-          <Button onClick={handleCloseModals} variant="contained">
-            Close
-          </Button>
-        </DialogActions>
-      </Dialog>
+                  <Box sx={{
+                    width: 32, height: 32, borderRadius: '50%', flexShrink: 0,
+                    bgcolor: evt.status === 'upcoming' ? C.p2 : C.green,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}>
+                    {evt.status === 'upcoming'
+                      ? <CalendarToday sx={{ fontSize: 14, color: '#fff' }} />
+                      : <Typography sx={{ fontFamily: FF, fontSize: '0.65rem', fontWeight: 700, color: '#fff' }}>✓</Typography>}
+                  </Box>
+                  <Box>
+                    <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', fontWeight: 600, color: evt.status === 'upcoming' ? C.p2 : C.text }}>{evt.event}</Typography>
+                    <Typography sx={{ fontFamily: MONO, fontSize: '0.7rem', color: C.text3 }}>{evt.date}</Typography>
+                  </Box>
+                  {evt.status === 'upcoming' && <StatusBadge label="Upcoming" color={C.p2} bg={C.violetBg} />}
+                </Box>
+              ))}
+            </Box>
+          </GlassCard>
+        </Box>
+      )}
     </Box>
-  );
-};
-
-export default MyDocket;
+  )
+}

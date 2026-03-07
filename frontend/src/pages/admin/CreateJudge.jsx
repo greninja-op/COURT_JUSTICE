@@ -1,330 +1,148 @@
 import { useState } from 'react'
 import {
-  Box, Paper, Typography, TextField, Button, Alert,
-  Grid, InputAdornment, IconButton, Snackbar
+  Box, Typography, Grid, TextField, IconButton, Snackbar, Alert, CircularProgress
 } from '@mui/material'
 import {
-  Person as PersonIcon,
-  Email as EmailIcon,
-  Badge as BadgeIcon,
-  Gavel as GavelIcon,
-  Lock as LockIcon,
-  Visibility as VisibilityIcon,
-  VisibilityOff as VisibilityOffIcon,
-  CheckCircle as CheckCircleIcon
+  Person, Email, Badge, Gavel, Lock, Visibility, VisibilityOff, CheckCircle
 } from '@mui/icons-material'
 import api from '../../api/axios'
+import { C, G, FF, MONO, GlassCard, SectionHeader } from './adminTheme'
+
+const inputSx = {
+  '& .MuiOutlinedInput-root': {
+    fontFamily: FF, fontSize: '0.82rem', color: C.text, borderRadius: '12px', bgcolor: C.surface,
+    '& fieldset': { borderColor: C.glassB }, '&:hover fieldset': { borderColor: `${C.p2}50` },
+    '&.Mui-focused fieldset': { borderColor: C.p2 },
+  },
+  '& .MuiInputLabel-root': { fontFamily: FF, fontSize: '0.78rem', color: C.text3 },
+  '& .MuiInputLabel-root.Mui-focused': { color: C.p2 },
+}
 
 export default function CreateJudge() {
-  const [formData, setFormData] = useState({
-    full_name: '',
-    email: '',
-    employee_id: '',
-    court_hall_number: '',
-    password: '',
-    confirmPassword: ''
-  })
-  const [showPassword, setShowPassword] = useState(false)
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [form, setForm] = useState({ full_name: '', email: '', employee_id: '', court_hall_number: '', password: '', confirmPassword: '' })
+  const [showPw, setShowPw] = useState(false)
+  const [showCpw, setShowCpw] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
 
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    })
-    setError('')
-  }
+  const set = (k, v) => { setForm(p => ({ ...p, [k]: v })); setError('') }
 
-  const validateForm = () => {
-    if (!formData.full_name || !formData.email || !formData.employee_id || !formData.password) {
-      setError('All fields except Court Hall Number are required')
-      return false
-    }
-
-    if (formData.password.length < 8) {
-      setError('Password must be at least 8 characters long')
-      return false
-    }
-
-    if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match')
-      return false
-    }
-
-    // Email validation
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    if (!emailRegex.test(formData.email)) {
-      setError('Please enter a valid email address')
-      return false
-    }
-
+  const validate = () => {
+    if (!form.full_name || !form.email || !form.employee_id || !form.password) { setError('All fields except Court Hall are required'); return false }
+    if (form.password.length < 8) { setError('Password must be at least 8 characters'); return false }
+    if (form.password !== form.confirmPassword) { setError('Passwords do not match'); return false }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) { setError('Invalid email address'); return false }
     return true
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    
-    if (!validateForm()) {
-      return
-    }
-
+    if (!validate()) return
     try {
-      setLoading(true)
-      setError('')
-
-      const { confirmPassword, ...judgeData } = formData
-      
-      await api.post('/admin/create-judge', judgeData)
-      
-      // Success - show animation and clear form
+      setLoading(true); setError('')
+      const { confirmPassword, ...data } = form
+      await api.post('/admin/create-judge', data)
       setSuccess(true)
-      setFormData({
-        full_name: '',
-        email: '',
-        employee_id: '',
-        court_hall_number: '',
-        password: '',
-        confirmPassword: ''
-      })
+      setForm({ full_name: '', email: '', employee_id: '', court_hall_number: '', password: '', confirmPassword: '' })
     } catch (err) {
-      console.error('Create judge error:', err)
       setError(err.response?.data?.message || 'Failed to create judge account')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleCloseSuccess = () => {
-    setSuccess(false)
+    } finally { setLoading(false) }
   }
 
   return (
     <Box>
-      {/* Header */}
-      <Box sx={{ mb: 4 }}>
-        <Typography variant="h4" gutterBottom sx={{ color: '#1e40af', fontWeight: 700 }}>
-          Appoint New Judge
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          Create a new judge account to expand the judicial bench
-        </Typography>
-      </Box>
+      <SectionHeader label="Judicial Bench" title="Appoint New Judge" />
 
-      {/* Form */}
-      <Paper elevation={3} sx={{ p: 4, maxWidth: 800 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
-          <GavelIcon sx={{ fontSize: 32, color: '#3b82f6', mr: 2 }} />
-          <Typography variant="h6" fontWeight="600">
-            Judge Account Details
-          </Typography>
+      <GlassCard sx={{ p: 3, maxWidth: 750 }} delay={0.1} hover={false}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2.5 }}>
+          <Box sx={{ width: 36, height: 36, borderRadius: '10px', background: G.primary, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Gavel sx={{ fontSize: 18, color: '#fff' }} />
+          </Box>
+          <Typography sx={{ fontFamily: FF, fontSize: '0.88rem', fontWeight: 700, color: C.text }}>Judge Account Details</Typography>
         </Box>
 
         {error && (
-          <Alert severity="error" sx={{ mb: 3 }} onClose={() => setError('')}>
-            {error}
-          </Alert>
+          <Box sx={{ p: 1.5, mb: 2, borderRadius: '10px', bgcolor: C.redBg, border: `1px solid ${C.red}30` }}>
+            <Typography sx={{ fontFamily: FF, fontSize: '0.78rem', color: C.red }}>{error}</Typography>
+          </Box>
         )}
 
         <form onSubmit={handleSubmit}>
-          <Grid container spacing={3}>
-            {/* Full Name */}
+          <Grid container spacing={2}>
             <Grid item xs={12}>
-              <TextField
-                fullWidth
-                label="Full Name"
-                name="full_name"
-                value={formData.full_name}
-                onChange={handleChange}
-                required
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <PersonIcon color="action" />
-                    </InputAdornment>
-                  ),
-                }}
-                placeholder="Hon. Justice John Doe"
-              />
+              <TextField label="Full Name" size="small" fullWidth sx={inputSx} value={form.full_name} onChange={e => set('full_name', e.target.value)}
+                placeholder="Hon. Justice John Doe" InputProps={{ startAdornment: <Person sx={{ fontSize: 18, color: C.text3, mr: 1 }} /> }} />
             </Grid>
-
-            {/* Email */}
             <Grid item xs={12} md={6}>
-              <TextField
-                fullWidth
-                label="Email Address"
-                name="email"
-                type="email"
-                value={formData.email}
-                onChange={handleChange}
-                required
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <EmailIcon color="action" />
-                    </InputAdornment>
-                  ),
-                }}
-                placeholder="judge.doe@court.gov"
-              />
+              <TextField label="Email Address" size="small" fullWidth type="email" sx={inputSx} value={form.email} onChange={e => set('email', e.target.value)}
+                placeholder="judge.doe@court.gov" InputProps={{ startAdornment: <Email sx={{ fontSize: 18, color: C.text3, mr: 1 }} /> }} />
             </Grid>
-
-            {/* Employee ID */}
             <Grid item xs={12} md={6}>
-              <TextField
-                fullWidth
-                label="Employee ID"
-                name="employee_id"
-                value={formData.employee_id}
-                onChange={handleChange}
-                required
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <BadgeIcon color="action" />
-                    </InputAdornment>
-                  ),
-                }}
-                placeholder="JDG-2026-001"
-              />
+              <TextField label="Employee ID" size="small" fullWidth sx={inputSx} value={form.employee_id} onChange={e => set('employee_id', e.target.value)}
+                placeholder="JDG-2026-001" InputProps={{ startAdornment: <Badge sx={{ fontSize: 18, color: C.text3, mr: 1 }} /> }} />
             </Grid>
-
-            {/* Court Hall Number */}
             <Grid item xs={12} md={6}>
-              <TextField
-                fullWidth
-                label="Court Hall Number (Optional)"
-                name="court_hall_number"
-                value={formData.court_hall_number}
-                onChange={handleChange}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <GavelIcon color="action" />
-                    </InputAdornment>
-                  ),
-                }}
-                placeholder="Hall 3A"
-              />
+              <TextField label="Court Hall Number (Optional)" size="small" fullWidth sx={inputSx} value={form.court_hall_number} onChange={e => set('court_hall_number', e.target.value)}
+                placeholder="Hall 3A" InputProps={{ startAdornment: <Gavel sx={{ fontSize: 18, color: C.text3, mr: 1 }} /> }} />
             </Grid>
-
-            {/* Password */}
             <Grid item xs={12} md={6}>
-              <TextField
-                fullWidth
-                label="Password"
-                name="password"
-                type={showPassword ? 'text' : 'password'}
-                value={formData.password}
-                onChange={handleChange}
-                required
+              <TextField label="Password" size="small" fullWidth type={showPw ? 'text' : 'password'} sx={inputSx} value={form.password} onChange={e => set('password', e.target.value)}
+                placeholder="Min. 8 characters" helperText="Minimum 8 characters"
                 InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <LockIcon color="action" />
-                    </InputAdornment>
-                  ),
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton
-                        onClick={() => setShowPassword(!showPassword)}
-                        edge="end"
-                      >
-                        {showPassword ? <VisibilityOffIcon /> : <VisibilityIcon />}
-                      </IconButton>
-                    </InputAdornment>
-                  ),
-                }}
-                placeholder="Min. 8 characters"
-                helperText="Minimum 8 characters required"
-              />
+                  startAdornment: <Lock sx={{ fontSize: 18, color: C.text3, mr: 1 }} />,
+                  endAdornment: <IconButton onClick={() => setShowPw(!showPw)} sx={{ color: C.text3 }}>{showPw ? <VisibilityOff sx={{ fontSize: 16 }} /> : <Visibility sx={{ fontSize: 16 }} />}</IconButton>,
+                }} />
             </Grid>
-
-            {/* Confirm Password */}
             <Grid item xs={12} md={6}>
-              <TextField
-                fullWidth
-                label="Confirm Password"
-                name="confirmPassword"
-                type={showConfirmPassword ? 'text' : 'password'}
-                value={formData.confirmPassword}
-                onChange={handleChange}
-                required
+              <TextField label="Confirm Password" size="small" fullWidth type={showCpw ? 'text' : 'password'} sx={inputSx} value={form.confirmPassword} onChange={e => set('confirmPassword', e.target.value)}
                 InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <LockIcon color="action" />
-                    </InputAdornment>
-                  ),
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton
-                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        edge="end"
-                      >
-                        {showConfirmPassword ? <VisibilityOffIcon /> : <VisibilityIcon />}
-                      </IconButton>
-                    </InputAdornment>
-                  ),
-                }}
-                placeholder="Re-enter password"
-              />
-            </Grid>
-
-            {/* Submit Button */}
-            <Grid item xs={12}>
-              <Box sx={{ display: 'flex', gap: 2, justifyContent: 'flex-end', mt: 2 }}>
-                <Button
-                  variant="outlined"
-                  onClick={() => setFormData({
-                    full_name: '',
-                    email: '',
-                    employee_id: '',
-                    court_hall_number: '',
-                    password: '',
-                    confirmPassword: ''
-                  })}
-                  disabled={loading}
-                >
-                  Clear Form
-                </Button>
-                <Button
-                  type="submit"
-                  variant="contained"
-                  size="large"
-                  disabled={loading}
-                  sx={{
-                    bgcolor: '#3b82f6',
-                    '&:hover': { bgcolor: '#2563eb' },
-                    px: 4
-                  }}
-                >
-                  {loading ? 'Creating...' : 'Create Judge Account'}
-                </Button>
-              </Box>
+                  startAdornment: <Lock sx={{ fontSize: 18, color: C.text3, mr: 1 }} />,
+                  endAdornment: <IconButton onClick={() => setShowCpw(!showCpw)} sx={{ color: C.text3 }}>{showCpw ? <VisibilityOff sx={{ fontSize: 16 }} /> : <Visibility sx={{ fontSize: 16 }} />}</IconButton>,
+                }} />
             </Grid>
           </Grid>
-        </form>
-      </Paper>
 
-      {/* Success Snackbar */}
-      <Snackbar
-        open={success}
-        autoHideDuration={6000}
-        onClose={handleCloseSuccess}
-        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-      >
-        <Alert
-          onClose={handleCloseSuccess}
-          severity="success"
-          icon={<CheckCircleIcon />}
-          sx={{ width: '100%', fontSize: '1rem' }}
-        >
-          Judge account created successfully! The judge can now log in with their credentials.
-        </Alert>
-      </Snackbar>
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, mt: 3 }}>
+            <Box onClick={() => setForm({ full_name: '', email: '', employee_id: '', court_hall_number: '', password: '', confirmPassword: '' })} sx={{
+              px: 2, py: 0.8, borderRadius: '10px', cursor: 'pointer', border: `1px solid ${C.glassB}`,
+              '&:hover': { bgcolor: C.surfaceH },
+            }}>
+              <Typography sx={{ fontFamily: FF, fontSize: '0.75rem', fontWeight: 600, color: C.text3 }}>Clear</Typography>
+            </Box>
+            <Box component="button" type="submit" disabled={loading} sx={{
+              px: 3, py: 0.8, borderRadius: '10px', cursor: 'pointer', border: 'none',
+              background: G.primary, display: 'flex', alignItems: 'center', gap: 0.5,
+              opacity: loading ? 0.7 : 1, transition: 'all 0.25s',
+              '&:hover': { transform: 'translateY(-1px)' },
+            }}>
+              {loading ? <CircularProgress size={14} sx={{ color: '#fff' }} /> : <Gavel sx={{ fontSize: 14, color: '#fff' }} />}
+              <Typography sx={{ fontFamily: FF, fontSize: '0.75rem', fontWeight: 700, color: '#fff' }}>
+                {loading ? 'Creating…' : 'Create Judge Account'}
+              </Typography>
+            </Box>
+          </Box>
+        </form>
+      </GlassCard>
+
+      {/* Success overlay */}
+      {success && (
+        <Box sx={{ position: 'fixed', inset: 0, bgcolor: 'rgba(0,0,0,0.6)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          onClick={() => setSuccess(false)}>
+          <GlassCard sx={{ width: 380, p: 4, textAlign: 'center', animation: 'jScaleIn 0.3s ease both' }} hover={false} onClick={e => e.stopPropagation()}>
+            <CheckCircle sx={{ fontSize: 48, color: C.green, mb: 1.5 }} />
+            <Typography sx={{ fontFamily: FF, fontSize: '1rem', fontWeight: 700, color: C.text, mb: 0.5 }}>Judge Account Created</Typography>
+            <Typography sx={{ fontFamily: FF, fontSize: '0.78rem', color: C.text3 }}>The judge can now log in with their credentials.</Typography>
+            <Box onClick={() => setSuccess(false)} sx={{
+              mt: 2.5, mx: 'auto', px: 3, py: 0.8, borderRadius: '10px', cursor: 'pointer',
+              background: G.primary, display: 'inline-flex',
+              '&:hover': { transform: 'translateY(-1px)' },
+            }}>
+              <Typography sx={{ fontFamily: FF, fontSize: '0.75rem', fontWeight: 600, color: '#fff' }}>Done</Typography>
+            </Box>
+          </GlassCard>
+        </Box>
+      )}
     </Box>
   )
 }

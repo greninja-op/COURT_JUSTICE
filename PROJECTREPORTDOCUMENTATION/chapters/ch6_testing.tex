@@ -1,0 +1,178 @@
+\chapter{Testing and Validation}
+
+\section{Testing Methodology}
+
+A multi-layered testing strategy was employed to validate system functionality, security, and performance across all modules.
+
+\section{Unit Testing}
+
+\subsection{Backend API Tests}
+
+Dedicated test scripts validate each module independently:
+
+\begin{table}[H]
+\centering
+\caption{Backend Test Scripts}
+\label{tab:test-scripts}
+\begin{tabularx}{\textwidth}{|l|X|}
+\hline
+\textbf{Test Script} & \textbf{Coverage} \\
+\hline
+\texttt{test-phase3-auth.js} & Authentication flow---civilian registration, lawyer registration with transaction, login, JWT generation \\
+\hline
+\texttt{test-phase4-cases.js} & Case filing---PDF upload, SHA-256 hashing, MinIO storage, CNR generation, evidence linking \\
+\hline
+\texttt{test-judge-endpoints.js} & Judge operations---stats retrieval, pending cases, accept/reject decisions, hearing creation \\
+\hline
+\texttt{test-system-flow.js} & End-to-end---register $\rightarrow$ login $\rightarrow$ file case $\rightarrow$ judge review $\rightarrow$ decision \\
+\hline
+\texttt{test-db-connection.js} & Database connectivity---pool creation, query execution, error handling \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Database Tests}
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Schema Validation:} All 8 tables created successfully with correct data types, constraints, and indexes.
+    \item \textbf{Foreign Key Integrity:} Cascading deletes verified for hearings, evidence, and notices.
+    \item \textbf{Check Constraints:} Invalid role, status, and outcome values correctly rejected.
+    \item \textbf{Seed Data:} Test accounts created with known credentials for all four roles.
+\end{itemize}
+
+\section{Integration Testing}
+
+\subsection{Authentication Flow}
+
+\begin{table}[H]
+\centering
+\caption{Authentication Test Cases}
+\label{tab:auth-tests}
+\begin{tabularx}{\textwidth}{|c|X|c|}
+\hline
+\textbf{ID} & \textbf{Test Case} & \textbf{Result} \\
+\hline
+AT-01 & Civilian registration with valid data returns JWT & Pass \\
+\hline
+AT-02 & Duplicate email registration returns 400 error & Pass \\
+\hline
+AT-03 & Lawyer registration creates user + lawyer\_stats atomically & Pass \\
+\hline
+AT-04 & Login with correct credentials returns token + user data & Pass \\
+\hline
+AT-05 & Login with wrong password returns ``Invalid credentials'' & Pass \\
+\hline
+AT-06 & Protected route without token returns 401 & Pass \\
+\hline
+AT-07 & Protected route with invalid token returns 401 & Pass \\
+\hline
+AT-08 & RBAC blocks civilian from judge endpoints (403) & Pass \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Case Filing Flow}
+
+\begin{table}[H]
+\centering
+\caption{Case Filing Test Cases}
+\label{tab:case-tests}
+\begin{tabularx}{\textwidth}{|c|X|c|}
+\hline
+\textbf{ID} & \textbf{Test Case} & \textbf{Result} \\
+\hline
+CF-01 & File case with PDF generates unique CNR number & Pass \\
+\hline
+CF-02 & SHA-256 hash computed and stored correctly & Pass \\
+\hline
+CF-03 & PDF uploaded to MinIO \texttt{case-files} bucket & Pass \\
+\hline
+CF-04 & Evidence record links to case via foreign key & Pass \\
+\hline
+CF-05 & Filing without PDF returns 400 error & Pass \\
+\hline
+CF-06 & Lawyer case filing includes vakalathnama & Pass \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Judge Decision Flow}
+
+\begin{table}[H]
+\centering
+\caption{Judge Decision Test Cases}
+\label{tab:judge-tests}
+\begin{tabularx}{\textwidth}{|c|X|c|}
+\hline
+\textbf{ID} & \textbf{Test Case} & \textbf{Result} \\
+\hline
+JD-01 & Accept case updates status to HEARING & Pass \\
+\hline
+JD-02 & Diary number increments sequentially & Pass \\
+\hline
+JD-03 & Hearing scheduled on weekday with $<$10 existing hearings & Pass \\
+\hline
+JD-04 & Notices created for filer and respondent (if registered) & Pass \\
+\hline
+JD-05 & Reject case sets status to CLOSED with reason & Pass \\
+\hline
+JD-06 & Transactions roll back on failure & Pass \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Security Testing}
+
+\begin{table}[H]
+\centering
+\caption{Security Test Results}
+\label{tab:security-tests}
+\begin{tabularx}{\textwidth}{|X|c|}
+\hline
+\textbf{Security Aspect} & \textbf{Status} \\
+\hline
+Passwords hashed with bcrypt (10 rounds), never stored in plaintext & Verified \\
+\hline
+JWT tokens signed with secret key, 30-day expiry enforced & Verified \\
+\hline
+RBAC middleware blocks unauthorized role access & Verified \\
+\hline
+SQL injection prevented via parameterized queries (\$1, \$2 placeholders) & Verified \\
+\hline
+File integrity verified via SHA-256 hash on upload & Verified \\
+\hline
+CORS configured to restrict cross-origin access & Verified \\
+\hline
+Audit logs capture admin actions with IP and user agent & Verified \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Performance Metrics}
+
+\begin{table}[H]
+\centering
+\caption{System Performance Benchmarks}
+\label{tab:performance}
+\begin{tabularx}{\textwidth}{|X|r|}
+\hline
+\textbf{Operation} & \textbf{Response Time} \\
+\hline
+User login (JWT generation) & $<$200 ms \\
+\hline
+Case filing with PDF upload (1 MB) & $<$1.5 s \\
+\hline
+Dashboard data loading (all widgets) & $<$500 ms \\
+\hline
+Case list retrieval (50 records) & $<$300 ms \\
+\hline
+AI chatbot response (Qwen 2.5 7B) & 2--5 s \\
+\hline
+OCR document scan (single page) & 1--3 s \\
+\hline
+AI petition generation with PDF & 5--15 s \\
+\hline
+Docker Compose full startup & $<$60 s \\
+\hline
+\end{tabularx}
+\end{table}

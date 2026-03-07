@@ -1,167 +1,147 @@
 import { useState, useEffect } from 'react'
 import {
-  Box, Typography, Paper, Table, TableBody, TableCell,
-  TableContainer, TableHead, TableRow, Button, Chip,
-  Dialog, DialogTitle, DialogContent, DialogActions, TextField
+  Box, Typography, Table, TableHead, TableBody, TableRow, TableCell,
+  TextField, CircularProgress, IconButton, Snackbar, Alert
 } from '@mui/material'
+import { CheckCircle, Cancel, Visibility, Close } from '@mui/icons-material'
 import api from '../../api/axios'
+import { C, G, FF, MONO, GlassCard, SectionHeader, StatusBadge, tableHeaderSx, tableCellSx } from './adminTheme'
+
+const inputSx = {
+  '& .MuiOutlinedInput-root': {
+    fontFamily: FF, fontSize: '0.82rem', color: C.text, borderRadius: '12px', bgcolor: C.surface,
+    '& fieldset': { borderColor: C.glassB }, '&:hover fieldset': { borderColor: `${C.p2}50` },
+    '&.Mui-focused fieldset': { borderColor: C.p2 },
+  },
+  '& .MuiInputLabel-root': { fontFamily: FF, fontSize: '0.78rem', color: C.text3 },
+  '& .MuiInputLabel-root.Mui-focused': { color: C.p2 },
+}
 
 export default function PendingLawyers() {
   const [lawyers, setLawyers] = useState([])
-  const [selectedLawyer, setSelectedLawyer] = useState(null)
-  const [reviewDialog, setReviewDialog] = useState(false)
+  const [selected, setSelected] = useState(null)
   const [rejectReason, setRejectReason] = useState('')
   const [loading, setLoading] = useState(true)
+  const [toast, setToast] = useState({ open: false, msg: '', sev: 'success' })
 
-  useEffect(() => {
-    fetchPendingLawyers()
-  }, [])
+  useEffect(() => { fetchPending() }, [])
 
-  const fetchPendingLawyers = async () => {
-    try {
-      const response = await api.get('/admin/pending-lawyers')
-      setLawyers(response.data.lawyers || [])
-    } catch (error) {
-      console.error('Error fetching pending lawyers:', error)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleReview = (lawyer) => {
-    setSelectedLawyer(lawyer)
-    setReviewDialog(true)
+  const fetchPending = async () => {
+    try { const r = await api.get('/admin/pending-lawyers'); setLawyers(r.data.lawyers || []) }
+    catch { setToast({ open: true, msg: 'Failed to fetch lawyers', sev: 'error' }) }
+    finally { setLoading(false) }
   }
 
   const handleApprove = async () => {
     try {
-      await api.put(`/admin/verify-lawyer/${selectedLawyer.id}`, { status: 'VERIFIED' })
-      alert('Lawyer approved successfully')
-      setReviewDialog(false)
-      fetchPendingLawyers()
-    } catch (error) {
-      alert('Error approving lawyer: ' + error.message)
-    }
+      await api.put(`/admin/verify-lawyer/${selected.id}`, { status: 'VERIFIED' })
+      setToast({ open: true, msg: 'Lawyer approved', sev: 'success' })
+      setSelected(null); fetchPending()
+    } catch { setToast({ open: true, msg: 'Error approving lawyer', sev: 'error' }) }
   }
 
   const handleReject = async () => {
     try {
-      await api.put(`/admin/verify-lawyer/${selectedLawyer.id}`, { 
-        status: 'REJECTED',
-        reason: rejectReason
-      })
-      alert('Lawyer registration rejected')
-      setReviewDialog(false)
-      setRejectReason('')
-      fetchPendingLawyers()
-    } catch (error) {
-      alert('Error rejecting lawyer: ' + error.message)
-    }
+      await api.put(`/admin/verify-lawyer/${selected.id}`, { status: 'REJECTED', reason: rejectReason })
+      setToast({ open: true, msg: 'Lawyer rejected', sev: 'success' })
+      setSelected(null); setRejectReason(''); fetchPending()
+    } catch { setToast({ open: true, msg: 'Error rejecting lawyer', sev: 'error' }) }
   }
 
   return (
     <Box>
-      <Typography variant="h4" gutterBottom>
-        Pending Lawyer Approvals
-      </Typography>
-      <Typography variant="body2" color="text.secondary" gutterBottom sx={{ mb: 3 }}>
+      <SectionHeader label="Verification" title="Pending Lawyer Approvals" />
+      <Typography sx={{ fontFamily: FF, fontSize: '0.78rem', color: C.text3, mb: 2.5, mt: -2 }}>
         Verify Bar Council IDs and approve lawyer registrations
       </Typography>
 
-      <Paper elevation={2} sx={{ p: 3 }}>
-        <TableContainer>
+      <GlassCard sx={{ p: 0 }} delay={0.1} hover={false}>
+        {loading ? (
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress size={24} sx={{ color: C.p2 }} /></Box>
+        ) : (
           <Table>
             <TableHead>
               <TableRow>
-                <TableCell>Name</TableCell>
-                <TableCell>Email</TableCell>
-                <TableCell>Bar Council ID</TableCell>
-                <TableCell>Registration Date</TableCell>
-                <TableCell>Status</TableCell>
-                <TableCell>Action</TableCell>
+                {['Name', 'Email', 'Bar Council ID', 'Registered', 'Status', ''].map(h => (
+                  <TableCell key={h} sx={tableHeaderSx}>{h}</TableCell>
+                ))}
               </TableRow>
             </TableHead>
             <TableBody>
-              {loading ? (
-                <TableRow>
-                  <TableCell colSpan={6} align="center">Loading...</TableCell>
-                </TableRow>
-              ) : lawyers.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} align="center">
-                    <Box sx={{ py: 4 }}>
-                      <Typography variant="body1" color="text.secondary">
-                        No pending lawyer approvals
-                      </Typography>
+              {lawyers.length === 0 ? (
+                <TableRow><TableCell colSpan={6} sx={{ ...tableCellSx, textAlign: 'center', color: C.text3, py: 4 }}>No pending approvals</TableCell></TableRow>
+              ) : lawyers.map(l => (
+                <TableRow key={l.id} sx={{ '&:hover': { bgcolor: C.surfaceH } }}>
+                  <TableCell sx={tableCellSx}><Typography sx={{ fontFamily: FF, fontSize: '0.82rem', fontWeight: 600, color: C.text }}>{l.full_name}</Typography></TableCell>
+                  <TableCell sx={tableCellSx}><Typography sx={{ fontFamily: FF, fontSize: '0.78rem', color: C.text3 }}>{l.email}</Typography></TableCell>
+                  <TableCell sx={tableCellSx}><Typography sx={{ fontFamily: MONO, fontSize: '0.75rem', color: C.p2 }}>{l.bar_council_id}</Typography></TableCell>
+                  <TableCell sx={tableCellSx}><Typography sx={{ fontFamily: MONO, fontSize: '0.68rem', color: C.text3 }}>{new Date(l.created_at).toLocaleDateString()}</Typography></TableCell>
+                  <TableCell sx={tableCellSx}><StatusBadge label="PENDING" color={C.amber} bg={C.amberBg} /></TableCell>
+                  <TableCell sx={tableCellSx}>
+                    <Box onClick={() => setSelected(l)} sx={{
+                      px: 1.5, py: 0.5, borderRadius: '8px', cursor: 'pointer',
+                      background: G.primary, display: 'inline-flex', alignItems: 'center', gap: 0.5,
+                      transition: 'all 0.2s', '&:hover': { transform: 'translateY(-1px)' },
+                    }}>
+                      <Visibility sx={{ fontSize: 14, color: '#fff' }} />
+                      <Typography sx={{ fontFamily: FF, fontSize: '0.68rem', fontWeight: 600, color: '#fff' }}>Review</Typography>
                     </Box>
                   </TableCell>
                 </TableRow>
-              ) : (
-                lawyers.map((lawyer) => (
-                  <TableRow key={lawyer.id} hover>
-                    <TableCell>{lawyer.full_name}</TableCell>
-                    <TableCell>{lawyer.email}</TableCell>
-                    <TableCell>{lawyer.bar_council_id}</TableCell>
-                    <TableCell>
-                      {new Date(lawyer.created_at).toLocaleDateString()}
-                    </TableCell>
-                    <TableCell>
-                      <Chip label="PENDING" size="small" color="warning" />
-                    </TableCell>
-                    <TableCell>
-                      <Button
-                        size="small"
-                        variant="contained"
-                        onClick={() => handleReview(lawyer)}
-                      >
-                        Review
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
+              ))}
             </TableBody>
           </Table>
-        </TableContainer>
-      </Paper>
+        )}
+      </GlassCard>
 
-      {/* Review Dialog */}
-      <Dialog open={reviewDialog} onClose={() => setReviewDialog(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Review Lawyer Registration</DialogTitle>
-        <DialogContent>
-          {selectedLawyer && (
-            <Box>
-              <Typography variant="subtitle2" gutterBottom>Name</Typography>
-              <Typography variant="body1" sx={{ mb: 2 }}>{selectedLawyer.full_name}</Typography>
-              
-              <Typography variant="subtitle2" gutterBottom>Email</Typography>
-              <Typography variant="body1" sx={{ mb: 2 }}>{selectedLawyer.email}</Typography>
-              
-              <Typography variant="subtitle2" gutterBottom>Bar Council ID</Typography>
-              <Typography variant="body1" sx={{ mb: 2 }}>{selectedLawyer.bar_council_id}</Typography>
-
-              <TextField
-                fullWidth
-                multiline
-                rows={3}
-                label="Rejection Reason (if rejecting)"
-                value={rejectReason}
-                onChange={(e) => setRejectReason(e.target.value)}
-                sx={{ mt: 2 }}
-              />
+      {/* Review Overlay */}
+      {selected && (
+        <Box sx={{ position: 'fixed', inset: 0, bgcolor: 'rgba(0,0,0,0.6)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          onClick={() => setSelected(null)}>
+          <GlassCard sx={{ width: 480, p: 0, animation: 'jScaleIn 0.3s ease both' }} hover={false} onClick={e => e.stopPropagation()}>
+            <Box sx={{ px: 3, py: 2, borderBottom: `1px solid ${C.glassB}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Typography sx={{ fontFamily: FF, fontSize: '0.9rem', fontWeight: 700, color: C.text }}>Review Registration</Typography>
+              <IconButton onClick={() => setSelected(null)} sx={{ color: C.text3 }}><Close sx={{ fontSize: 18 }} /></IconButton>
             </Box>
-          )}
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setReviewDialog(false)}>Cancel</Button>
-          <Button onClick={handleReject} color="error" disabled={!rejectReason}>
-            Reject
-          </Button>
-          <Button onClick={handleApprove} variant="contained" color="success">
-            Approve
-          </Button>
-        </DialogActions>
-      </Dialog>
+            <Box sx={{ p: 3, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              {[
+                { label: 'Name', value: selected.full_name },
+                { label: 'Email', value: selected.email },
+                { label: 'Bar Council ID', value: selected.bar_council_id },
+              ].map((r, i) => (
+                <Box key={i}>
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.68rem', fontWeight: 600, color: C.text3 }}>{r.label}</Typography>
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.85rem', fontWeight: 600, color: C.text }}>{r.value}</Typography>
+                </Box>
+              ))}
+              <TextField label="Rejection Reason (if rejecting)" size="small" fullWidth multiline rows={2} sx={{ ...inputSx, mt: 1 }}
+                value={rejectReason} onChange={e => setRejectReason(e.target.value)} />
+            </Box>
+            <Box sx={{ px: 3, py: 2, borderTop: `1px solid ${C.glassB}`, display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
+              <Box onClick={rejectReason ? handleReject : undefined} sx={{
+                px: 2, py: 0.7, borderRadius: '10px', cursor: rejectReason ? 'pointer' : 'default',
+                bgcolor: rejectReason ? C.redBg : C.surface, border: `1px solid ${rejectReason ? C.red + '40' : C.glassB}`,
+                display: 'flex', alignItems: 'center', gap: 0.5, opacity: rejectReason ? 1 : 0.5,
+              }}>
+                <Cancel sx={{ fontSize: 14, color: C.red }} />
+                <Typography sx={{ fontFamily: FF, fontSize: '0.72rem', fontWeight: 600, color: C.red }}>Reject</Typography>
+              </Box>
+              <Box onClick={handleApprove} sx={{
+                px: 2, py: 0.7, borderRadius: '10px', cursor: 'pointer',
+                background: G.primary, display: 'flex', alignItems: 'center', gap: 0.5,
+                transition: 'all 0.2s', '&:hover': { transform: 'translateY(-1px)' },
+              }}>
+                <CheckCircle sx={{ fontSize: 14, color: '#fff' }} />
+                <Typography sx={{ fontFamily: FF, fontSize: '0.72rem', fontWeight: 600, color: '#fff' }}>Approve</Typography>
+              </Box>
+            </Box>
+          </GlassCard>
+        </Box>
+      )}
+
+      <Snackbar open={toast.open} autoHideDuration={2500} onClose={() => setToast({ ...toast, open: false })} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
+        <Alert severity={toast.sev} sx={{ fontFamily: FF }}>{toast.msg}</Alert>
+      </Snackbar>
     </Box>
   )
 }

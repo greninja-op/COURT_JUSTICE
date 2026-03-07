@@ -1,0 +1,92 @@
+\chapter{Introduction}
+
+\section{Project Overview}
+
+\textbf{CivicEye} is a comprehensive digital court case management system designed to modernize the Indian judicial process. The platform provides a unified web-based interface for all stakeholders in the legal ecosystem---civilians, lawyers, judges, and administrative staff---to manage cases, access documents, and communicate efficiently.
+
+The system digitizes the complete case lifecycle from filing through judgment, incorporating AI-powered legal assistance, OCR document scanning, and automated petition generation. Built entirely with open-source technologies, CivicEye aims to reduce paperwork, minimize delays, and increase transparency in the judicial system.
+
+\section{Problem Statement}
+
+The Indian judicial system faces several critical challenges that necessitate digital transformation:
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Paper-Based Processes:} Traditional courts rely on physical documents, leading to lost files, inefficient retrieval, and environmental waste.
+    \item \textbf{Accessibility Barriers:} Citizens must physically visit court premises, face complex procedures, and struggle with limited legal knowledge.
+    \item \textbf{Chronic Delays:} Manual processes cause slow case filing, difficult hearing scheduling, and delayed inter-stakeholder communication.
+    \item \textbf{Transparency Deficits:} Limited visibility into case progress, lack of real-time updates, and unclear hearing schedules undermine public confidence.
+    \item \textbf{Resource Inefficiency:} Manual judge assignment, unoptimized courtroom scheduling, and redundant data entry waste judicial resources.
+\end{enumerate}
+
+\section{Project Objectives}
+
+\subsection{Primary Objectives}
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Digitize Case Management:} Transform paper-based workflows into efficient digital processes with automated CNR number generation and online filing.
+    \item \textbf{Improve Accessibility:} Enable case filing, tracking, and management from any device with internet access, available 24/7.
+    \item \textbf{Enhance Transparency:} Provide real-time case status tracking, automated notice delivery, and comprehensive audit trails.
+    \item \textbf{Reduce Delays:} Automate hearing scheduling with smart date allocation, digital notice delivery, and streamlined workflows.
+    \item \textbf{Ensure Security:} Implement JWT authentication, bcrypt password hashing, SHA-256 file integrity verification, and role-based access control.
+\end{enumerate}
+
+\subsection{Secondary Objectives}
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{AI Integration:} Provide legal assistance chatbot, OCR scanning, and AI-generated petitions using self-hosted Qwen 2.5 LLM.
+    \item \textbf{Scalable Architecture:} Design microservices-based system using Docker for horizontal scalability.
+    \item \textbf{Zero-Cost AI:} Leverage Ollama for local LLM hosting, eliminating recurring API costs.
+\end{enumerate}
+
+\section{Scope of the Project}
+
+\subsection{In Scope}
+\begin{itemize}[leftmargin=*]
+    \item Multi-role user management (Civilian, Lawyer, Judge, Admin) with verification workflows
+    \item Digital case filing with PDF upload and CNR number generation (KL-HC-YYYY-NNNNNN)
+    \item Case status tracking through defined lifecycle (FILED $\rightarrow$ HEARING $\rightarrow$ DISPOSED/CLOSED)
+    \item Secure document storage with MinIO and SHA-256 integrity hashing
+    \item Role-specific dashboards with Material-UI professional design
+    \item AI-powered features: Legal chatbot, OCR scanner, petition builder, case summarizer, template builder
+    \item Hearing scheduling with smart date allocation (max 10/day, weekend skipping)
+    \item Court notice generation and delivery system
+    \item Comprehensive audit logging for administrative oversight
+    \item Docker-based containerized deployment
+\end{itemize}
+
+\subsection{Out of Scope}
+\begin{itemize}[leftmargin=*]
+    \item Real payment gateway integration (mock system implemented)
+    \item Video conferencing for virtual hearings
+    \item Native mobile applications (iOS/Android)
+    \item Multi-language support (English only)
+    \item Digital signature integration
+    \item SMS notifications
+\end{itemize}
+
+\section{Development Methodology}
+
+The project follows an \textbf{iterative phased development} approach, organized into seven distinct phases:
+
+\begin{table}[H]
+\centering
+\caption{Development Phases Overview}
+\label{tab:phases}
+\begin{tabularx}{\textwidth}{|c|l|X|}
+\hline
+\textbf{Phase} & \textbf{Title} & \textbf{Deliverables} \\
+\hline
+1 & Infrastructure Setup & Docker Compose, PostgreSQL, MinIO, Redis \\
+\hline
+2 & Database Schema & 8 normalized tables, indexes, seeds \\
+\hline
+3 & Authentication System & JWT auth, bcrypt, RBAC middleware \\
+\hline
+4 & Case Filing & File upload, SHA-256 hashing, MinIO integration \\
+\hline
+5 & Frontend Setup & React/Vite, Material-UI, API bridge, routing \\
+\hline
+6 & Dashboard Integration & 4 role dashboards, backend integration \\
+\hline
+7 & AI Integration & Chatbot, OCR, petition builder, summarizer \\
+\hline
+\end{tabularx}
+\end{table}

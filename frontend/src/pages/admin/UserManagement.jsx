@@ -1,218 +1,144 @@
 import { useState, useEffect } from 'react'
 import {
-  Box, Typography, Paper, Table, TableBody, TableCell, TableContainer,
-  TableHead, TableRow, Chip, IconButton, Button, TextField, InputAdornment,
-  Dialog, DialogTitle, DialogContent, DialogActions, Select, MenuItem,
-  FormControl, InputLabel, Alert
+  Box, Typography, Table, TableHead, TableBody, TableRow, TableCell,
+  IconButton, TextField, CircularProgress, Tooltip, Snackbar, Alert
 } from '@mui/material'
-import {
-  Search as SearchIcon,
-  Edit as EditIcon,
-  Delete as DeleteIcon,
-  Block as BlockIcon,
-  CheckCircle as VerifyIcon
-} from '@mui/icons-material'
+import { Search, Visibility, Block, CheckCircle, Verified } from '@mui/icons-material'
 import api from '../../api/axios'
+import UserProfileModal from '../../components/UserProfileModal'
+import { C, G, FF, MONO, GlassCard, SectionHeader, StatusBadge, tableHeaderSx, tableCellSx } from './adminTheme'
+
+const ROLES = ['ALL', 'CIVILIAN', 'LAWYER', 'JUDGE', 'ADMIN']
+const roleColor = { ADMIN: { c: C.red, bg: C.redBg }, JUDGE: { c: C.amber, bg: C.amberBg }, LAWYER: { c: C.sky, bg: C.blueBg }, CIVILIAN: { c: C.text3, bg: C.surface } }
+
+const inputSx = {
+  '& .MuiOutlinedInput-root': {
+    fontFamily: FF, fontSize: '0.82rem', color: C.text, borderRadius: '12px', bgcolor: C.surface,
+    '& fieldset': { borderColor: C.glassB }, '&:hover fieldset': { borderColor: `${C.p2}50` },
+    '&.Mui-focused fieldset': { borderColor: C.p2 },
+  },
+  '& .MuiInputLabel-root': { fontFamily: FF, fontSize: '0.78rem', color: C.text3 },
+  '& .MuiInputLabel-root.Mui-focused': { color: C.p2 },
+}
 
 export default function UserManagement() {
   const [users, setUsers] = useState([])
-  const [filteredUsers, setFilteredUsers] = useState([])
-  const [searchTerm, setSearchTerm] = useState('')
-  const [selectedUser, setSelectedUser] = useState(null)
-  const [editDialogOpen, setEditDialogOpen] = useState(false)
+  const [filtered, setFiltered] = useState([])
+  const [search, setSearch] = useState('')
+  const [roleFilter, setRoleFilter] = useState('ALL')
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [profileUserId, setProfileUserId] = useState(null)
+  const [profileOpen, setProfileOpen] = useState(false)
+  const [toast, setToast] = useState({ open: false, msg: '', sev: 'success' })
+
+  useEffect(() => { fetchUsers() }, [])
 
   useEffect(() => {
-    fetchUsers()
-  }, [])
-
-  useEffect(() => {
-    const filtered = users.filter(user =>
-      user.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.role?.toLowerCase().includes(searchTerm.toLowerCase())
-    )
-    setFilteredUsers(filtered)
-  }, [searchTerm, users])
+    const q = search.toLowerCase()
+    setFiltered(users.filter(u => {
+      const matchesSearch = u.full_name?.toLowerCase().includes(q) || u.email?.toLowerCase().includes(q) || u.role?.toLowerCase().includes(q)
+      const matchesRole = roleFilter === 'ALL' || u.role === roleFilter
+      return matchesSearch && matchesRole
+    }))
+  }, [search, roleFilter, users])
 
   const fetchUsers = async () => {
-    try {
-      const response = await api.get('/admin/users')
-      setUsers(response.data)
-      setFilteredUsers(response.data)
-    } catch (err) {
-      setError('Failed to fetch users')
-      console.error(err)
-    } finally {
-      setLoading(false)
-    }
+    try { setLoading(true); const r = await api.get('/admin/users'); setUsers(r.data.users || []); setFiltered(r.data.users || []) }
+    catch { setToast({ open: true, msg: 'Failed to fetch users', sev: 'error' }) }
+    finally { setLoading(false) }
   }
 
-  const handleEditUser = (user) => {
-    setSelectedUser(user)
-    setEditDialogOpen(true)
-  }
-
-  const handleUpdateUser = async () => {
-    try {
-      await api.put(`/admin/users/${selectedUser.id}`, selectedUser)
-      setEditDialogOpen(false)
-      fetchUsers()
-    } catch (err) {
-      setError('Failed to update user')
-    }
-  }
-
-  const handleToggleStatus = async (userId, currentStatus) => {
-    try {
-      await api.put(`/admin/users/${userId}/status`, {
-        is_active: !currentStatus
-      })
-      fetchUsers()
-    } catch (err) {
-      setError('Failed to update user status')
-    }
-  }
-
-  const getRoleColor = (role) => {
-    const colors = {
-      ADMIN: 'error',
-      JUDGE: 'warning',
-      LAWYER: 'info',
-      CIVILIAN: 'default'
-    }
-    return colors[role] || 'default'
+  const handleToggle = async (id, verified) => {
+    try { await api.patch(`/admin/users/${id}/status`, { is_verified: !verified }); fetchUsers() }
+    catch { setToast({ open: true, msg: 'Failed to update status', sev: 'error' }) }
   }
 
   return (
     <Box>
-      <Typography variant="h4" gutterBottom>
-        User Management
-      </Typography>
-      <Typography variant="body2" color="text.secondary" gutterBottom sx={{ mb: 3 }}>
-        Manage all system users, roles, and permissions
-      </Typography>
+      <SectionHeader label="Administration" title="User Management" />
 
-      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      {/* Search & Filter */}
+      <GlassCard sx={{ p: 2, mb: 2 }} delay={0.1} hover={false}>
+        <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', mb: 1.5 }}>
+          <Search sx={{ fontSize: 18, color: C.text3 }} />
+          <TextField fullWidth size="small" placeholder="Search by name, email, or role…" value={search} onChange={e => setSearch(e.target.value)} sx={inputSx} />
+        </Box>
+        <Box sx={{ display: 'flex', gap: 0.5 }}>
+          {ROLES.map(r => (
+            <Box key={r} onClick={() => setRoleFilter(r)} sx={{
+              px: 1.5, py: 0.5, borderRadius: '8px', cursor: 'pointer',
+              bgcolor: roleFilter === r ? C.violetBg : 'transparent',
+              border: roleFilter === r ? `1px solid ${C.p2}40` : '1px solid transparent',
+              transition: 'all 0.2s', '&:hover': { bgcolor: C.surfaceH },
+            }}>
+              <Typography sx={{ fontFamily: FF, fontSize: '0.7rem', fontWeight: 600, color: roleFilter === r ? C.p2 : C.text3 }}>{r}</Typography>
+            </Box>
+          ))}
+        </Box>
+      </GlassCard>
 
-      {/* Search Bar */}
-      <Paper elevation={2} sx={{ p: 2, mb: 3 }}>
-        <TextField
-          fullWidth
-          placeholder="Search by name, email, or role..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon />
-              </InputAdornment>
-            ),
-          }}
-        />
-      </Paper>
-
-      {/* Users Table */}
-      <TableContainer component={Paper} elevation={2}>
-        <Table>
-          <TableHead>
-            <TableRow sx={{ bgcolor: 'grey.100' }}>
-              <TableCell>ID</TableCell>
-              <TableCell>Name</TableCell>
-              <TableCell>Email</TableCell>
-              <TableCell>Role</TableCell>
-              <TableCell>Phone</TableCell>
-              <TableCell>Status</TableCell>
-              <TableCell>Verified</TableCell>
-              <TableCell align="center">Actions</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {filteredUsers.map((user) => (
-              <TableRow key={user.id} hover>
-                <TableCell>{user.id}</TableCell>
-                <TableCell>{user.full_name}</TableCell>
-                <TableCell>{user.email}</TableCell>
-                <TableCell>
-                  <Chip label={user.role} color={getRoleColor(user.role)} size="small" />
-                </TableCell>
-                <TableCell>{user.phone}</TableCell>
-                <TableCell>
-                  <Chip
-                    label={user.is_active ? 'Active' : 'Blocked'}
-                    color={user.is_active ? 'success' : 'error'}
-                    size="small"
-                  />
-                </TableCell>
-                <TableCell>
-                  {user.is_verified ? (
-                    <Chip icon={<VerifyIcon />} label="Verified" color="success" size="small" />
-                  ) : (
-                    <Chip label="Unverified" size="small" />
-                  )}
-                </TableCell>
-                <TableCell align="center">
-                  <IconButton size="small" onClick={() => handleEditUser(user)}>
-                    <EditIcon fontSize="small" />
-                  </IconButton>
-                  <IconButton
-                    size="small"
-                    onClick={() => handleToggleStatus(user.id, user.is_active)}
-                    color={user.is_active ? 'error' : 'success'}
-                  >
-                    <BlockIcon fontSize="small" />
-                  </IconButton>
-                </TableCell>
+      {/* Table */}
+      <GlassCard sx={{ p: 0 }} delay={0.15} hover={false}>
+        {loading ? (
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress size={24} sx={{ color: C.p2 }} /></Box>
+        ) : (
+          <Table>
+            <TableHead>
+              <TableRow>
+                {['ID', 'Name', 'Email', 'Role', 'Phone', 'Verified', 'Joined', ''].map(h => (
+                  <TableCell key={h} sx={tableHeaderSx}>{h}</TableCell>
+                ))}
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
+            </TableHead>
+            <TableBody>
+              {filtered.length === 0 ? (
+                <TableRow><TableCell colSpan={8} sx={{ ...tableCellSx, textAlign: 'center', color: C.text3 }}>No users found</TableCell></TableRow>
+              ) : filtered.map(u => {
+                const rc = roleColor[u.role] || roleColor.CIVILIAN
+                return (
+                  <TableRow key={u.id} sx={{ '&:hover': { bgcolor: C.surfaceH } }}>
+                    <TableCell sx={tableCellSx}><Typography sx={{ fontFamily: MONO, fontSize: '0.72rem', color: C.text3 }}>#{u.id}</Typography></TableCell>
+                    <TableCell sx={tableCellSx}><Typography sx={{ fontFamily: FF, fontSize: '0.82rem', fontWeight: 600, color: C.text }}>{u.full_name || '—'}</Typography></TableCell>
+                    <TableCell sx={tableCellSx}><Typography sx={{ fontFamily: FF, fontSize: '0.78rem', color: C.text3 }}>{u.email}</Typography></TableCell>
+                    <TableCell sx={tableCellSx}><StatusBadge label={u.role} color={rc.c} bg={rc.bg} /></TableCell>
+                    <TableCell sx={tableCellSx}><Typography sx={{ fontFamily: MONO, fontSize: '0.72rem', color: C.text3 }}>{u.phone || '—'}</Typography></TableCell>
+                    <TableCell sx={tableCellSx}>
+                      {u.is_verified
+                        ? <StatusBadge label="Verified" color={C.green} bg={C.greenBg} />
+                        : <StatusBadge label="Pending" color={C.amber} bg={C.amberBg} />
+                      }
+                    </TableCell>
+                    <TableCell sx={tableCellSx}>
+                      <Typography sx={{ fontFamily: MONO, fontSize: '0.68rem', color: C.text3 }}>
+                        {u.created_at ? new Date(u.created_at).toLocaleDateString('en-IN') : '—'}
+                      </Typography>
+                    </TableCell>
+                    <TableCell sx={tableCellSx}>
+                      <Box sx={{ display: 'flex', gap: 0.5 }}>
+                        <Tooltip title="View Profile">
+                          <IconButton size="small" onClick={() => { setProfileUserId(u.id); setProfileOpen(true) }} sx={{ color: C.p2 }}>
+                            <Visibility sx={{ fontSize: 16 }} />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title={u.is_verified ? 'Deactivate' : 'Activate'}>
+                          <IconButton size="small" onClick={() => handleToggle(u.id, u.is_verified)} sx={{ color: u.is_verified ? C.red : C.green }}>
+                            {u.is_verified ? <Block sx={{ fontSize: 16 }} /> : <CheckCircle sx={{ fontSize: 16 }} />}
+                          </IconButton>
+                        </Tooltip>
+                      </Box>
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
+        )}
+      </GlassCard>
 
-      {/* Edit User Dialog */}
-      <Dialog open={editDialogOpen} onClose={() => setEditDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Edit User</DialogTitle>
-        <DialogContent>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 2 }}>
-            <TextField
-              label="Full Name"
-              value={selectedUser?.full_name || ''}
-              onChange={(e) => setSelectedUser({ ...selectedUser, full_name: e.target.value })}
-              fullWidth
-            />
-            <TextField
-              label="Email"
-              value={selectedUser?.email || ''}
-              onChange={(e) => setSelectedUser({ ...selectedUser, email: e.target.value })}
-              fullWidth
-            />
-            <TextField
-              label="Phone"
-              value={selectedUser?.phone || ''}
-              onChange={(e) => setSelectedUser({ ...selectedUser, phone: e.target.value })}
-              fullWidth
-            />
-            <FormControl fullWidth>
-              <InputLabel>Role</InputLabel>
-              <Select
-                value={selectedUser?.role || ''}
-                onChange={(e) => setSelectedUser({ ...selectedUser, role: e.target.value })}
-                label="Role"
-              >
-                <MenuItem value="CIVILIAN">Civilian</MenuItem>
-                <MenuItem value="LAWYER">Lawyer</MenuItem>
-                <MenuItem value="JUDGE">Judge</MenuItem>
-                <MenuItem value="ADMIN">Admin</MenuItem>
-              </Select>
-            </FormControl>
-          </Box>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setEditDialogOpen(false)}>Cancel</Button>
-          <Button variant="contained" onClick={handleUpdateUser}>Save Changes</Button>
-        </DialogActions>
-      </Dialog>
+      <UserProfileModal open={profileOpen} userId={profileUserId} onClose={() => setProfileOpen(false)} onRefresh={fetchUsers} />
+      <Snackbar open={toast.open} autoHideDuration={2500} onClose={() => setToast({ ...toast, open: false })} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
+        <Alert severity={toast.sev} sx={{ fontFamily: FF }}>{toast.msg}</Alert>
+      </Snackbar>
     </Box>
   )
 }
