@@ -6,6 +6,7 @@ const axios = require('axios');
 const {
     getSystemStats,
     getAllUsers,
+    getUserById,
     toggleUserStatus,
     getPendingLawyers,
     verifyLawyer,
@@ -29,6 +30,12 @@ router.get('/stats', authenticate, authorize('ADMIN'), getSystemStats);
  * Query params: role, verified, search
  */
 router.get('/users', authenticate, authorize('ADMIN'), getAllUsers);
+
+/**
+ * GET /api/admin/users/:userId
+ * Get full details for a single user (role-specific fields included)
+ */
+router.get('/users/:userId', authenticate, authorize('ADMIN'), getUserById);
 
 /**
  * PATCH /api/admin/users/:userId/status

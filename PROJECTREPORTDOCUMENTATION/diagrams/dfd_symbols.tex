@@ -1,0 +1,33 @@
+\documentclass[border=20pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, shapes.geometric}
+\begin{document}
+\begin{tikzpicture}[
+    biarr/.style={{Stealth[length=4mm]}-{Stealth[length=4mm]}, thick},
+]
+
+% Title
+\node[font=\LARGE\bfseries] at (5, 16) {In the DFD, There are four symbols:};
+
+% 1. Circle - Process
+\draw[thick] (2, 13) circle (1.5cm);
+\node[font=\large, anchor=west] at (5, 13) {-- Represents a process that transforms data streams};
+
+% 2. Arrow - Data Flow
+\draw[{Stealth[length=5mm]}-, ultra thick] (0.5, 9.5) -- (3.5, 9.5);
+\node[font=\large, anchor=west] at (5, 9.5) {-- Represents flow of data};
+
+% 3. Rectangle - Data Source/Destination (External Entity)
+\draw[thick] (0.3, 5) rectangle (3.7, 7);
+\node[font=\large, anchor=west] at (5, 6) {-- Represents a data source or destination};
+
+% 4. Cylinder - Database (drawn manually for proper look)
+\draw[thick] (0.5, 1) -- (0.5, 3);          % left side
+\draw[thick] (3.5, 1) -- (3.5, 3);          % right side
+\draw[thick] (0.5, 1) arc (180:360:1.5 and 0.5);  % bottom ellipse
+\draw[thick] (0.5, 3) arc (180:360:1.5 and 0.5);  % top ellipse front
+\draw[thick] (0.5, 3) arc (180:0:1.5 and 0.5);    % top ellipse back
+\node[font=\large, anchor=west] at (5, 2) {-- Represents the database};
+
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,77 @@
+\chapter{System Analysis}
+
+\section{Existing System}
+
+The current Indian judicial system operates primarily on manual, paper-based processes:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Case Filing:} Citizens physically visit court premises, fill paper forms, submit physical document copies, pay fees via cash/cheque, and receive paper acknowledgments.
+    \item \textbf{Case Tracking:} No centralized digital system exists; citizens visit court to check status. Files are stored in physical registers with no real-time updates.
+    \item \textbf{Lawyer Operations:} Physical case files, manual hearing date tracking, physical presence required for updates, and no centralized client management.
+    \item \textbf{Judge Operations:} Paper-based cause lists, physical case files for review, handwritten notes and judgments, and manual hearing scheduling.
+    \item \textbf{Administration:} Paper-based record keeping, manual report generation, physical file storage, and difficult audit trail maintenance.
+\end{itemize}
+
+\subsection{Limitations of Existing System}
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Time-Consuming:} Long queues, slow verification, manual data entry errors.
+    \item \textbf{Inaccessible:} Requires physical presence, limited operating hours, geographical constraints.
+    \item \textbf{Insecure:} Risk of document tampering, unauthorized access, no digital audit trail, data loss risks.
+    \item \textbf{Opaque:} Limited visibility into case progress, unclear hearing schedules.
+    \item \textbf{Wasteful:} Large storage space requirements, high paper consumption, redundant data entry.
+\end{enumerate}
+
+\section{Proposed System}
+
+CivicEye addresses all identified limitations through a comprehensive digital platform:
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Online Case Filing:} Web-based filing with PDF upload, automated CNR generation, instant acknowledgment, and 24/7 availability.
+    \item \textbf{Real-Time Tracking:} Centralized database with automated notifications, digital notice delivery, and complete case history access.
+    \item \textbf{AI Assistance:} Legal chatbot (Qwen 2.5), OCR document scanning (EasyOCR), automated petition generation, and case summarization.
+    \item \textbf{Role-Based Dashboards:} Customized interfaces for civilians, lawyers, judges, and administrators with relevant workflows and analytics.
+    \item \textbf{Secure Storage:} MinIO cloud storage with SHA-256 integrity verification, encrypted transmission, and role-based access control.
+    \item \textbf{Efficient Administration:} Digital verification workflows, comprehensive audit logs, system analytics, and scalable Docker-based architecture.
+\end{enumerate}
+
+\section{Feasibility Study}
+
+\subsection{Technical Feasibility}
+
+\textbf{Assessment: Highly Feasible.} All technologies used are mature, well-documented, and industry-standard. React, Node.js, and PostgreSQL have extensive community support. Docker ensures consistent cross-platform deployment. Open-source AI models (Qwen 2.5 via Ollama) eliminate vendor lock-in.
+
+\subsection{Economic Feasibility}
+
+\textbf{Assessment: Economically Viable.}
+
+\begin{table}[H]
+\centering
+\caption{Cost-Benefit Analysis}
+\label{tab:cost-benefit}
+\begin{tabularx}{\textwidth}{|l|X|r|}
+\hline
+\textbf{Category} & \textbf{Description} & \textbf{Estimate} \\
+\hline
+Development & Open-source stack (zero licensing) & \$0 \\
+\hline
+Server Hosting & Cloud infrastructure (monthly) & \$200--500 \\
+\hline
+Database & PostgreSQL hosting (monthly) & \$100--300 \\
+\hline
+AI Service & Self-hosted Ollama (monthly) & \$100--300 \\
+\hline
+\textbf{Annual Savings} & Reduced paper, storage, staff & \textbf{\$35,000+} \\
+\hline
+\textbf{ROI} & Break-even period & \textbf{12--18 months} \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Operational Feasibility}
+
+\textbf{Assessment: Operationally Feasible.} The system features intuitive Material-UI interfaces requiring only basic computer literacy. Training duration is estimated at 2--4 hours per user. Phased rollout allows parallel operation with existing systems during transition.
+
+\subsection{Legal and Regulatory Feasibility}
+
+\textbf{Assessment: Compliant.} The system implements encryption for data protection, SHA-256 for document authenticity, comprehensive audit logging, and role-based access control---meeting requirements for legal data handling and court rules compliance.

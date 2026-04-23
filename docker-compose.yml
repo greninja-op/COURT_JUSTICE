@@ -58,6 +58,24 @@ services:
       timeout: 5s
       retries: 5
 
+  # AI Service (Python + FastAPI + EasyOCR)
+  ai-service:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    container_name: courtjustice-ai-service
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    networks:
+      - courtjustice-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
   # Backend API (Node.js)
   backend:
     build:
@@ -65,8 +83,11 @@ services:
       dockerfile: Dockerfile
     container_name: courtjustice-backend
     restart: unless-stopped
+    env_file:
+      - ./backend/.env
     environment:
       NODE_ENV: development
+      PORT: 3000
       DATABASE_URL: postgresql://civiceye_user:civiceye_pass@postgres:5432/civiceye
       REDIS_URL: redis://redis:6379
       MINIO_ENDPOINT: minio
@@ -74,11 +95,14 @@ services:
       MINIO_ACCESS_KEY: minioadmin
       MINIO_SECRET_KEY: minioadmin123
       JWT_SECRET: your-super-secret-jwt-key-change-in-production
+      DB_MODE: local
+      DB_SSL: "false"
       DB_USER: civiceye_user
       DB_HOST: postgres
       DB_NAME: civiceye
       DB_PASSWORD: civiceye_pass
       DB_PORT: 5432
+      AI_SERVICE_URL: http://ai-service:5000
     ports:
       - "3000:3000"
     depends_on:

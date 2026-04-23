@@ -1,0 +1,22 @@
+\documentclass[border=10pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning}
+\begin{document}
+\begin{tikzpicture}[
+    entity/.style={rectangle, draw=black, minimum width=4cm, minimum height=1.8cm,
+                   font=\Large\bfseries, align=center, thick},
+    process/.style={circle, draw=black, minimum size=5cm,
+                    font=\Large\bfseries, align=center, thick},
+    biarr/.style={{Stealth[length=4mm]}-{Stealth[length=4mm]}, thick},
+]
+    \node[process] (sys) at (0,0) {LEXINODE};
+    \node[entity] (civ) at (-7, 5) {CIVILIAN};
+    \node[entity] (adm) at (7, 5) {ADMIN};
+    \node[entity] (jud) at (-7, -5) {JUDGE};
+    \node[entity] (law) at (7, -5) {LAWYER};
+    \draw[biarr] (civ) -- (sys);
+    \draw[biarr] (adm) -- (sys);
+    \draw[biarr] (jud) -- (sys);
+    \draw[biarr] (law) -- (sys);
+\end{tikzpicture}
+\end{document}

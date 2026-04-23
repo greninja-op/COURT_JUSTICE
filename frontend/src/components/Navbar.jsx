@@ -41,7 +41,7 @@ const Navbar = () => {
       <Toolbar>
         <GavelIcon sx={{ mr: 2 }} />
         <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
-          Court Justice System
+          LexiNode
         </Typography>
         
         {role && (

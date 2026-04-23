@@ -180,50 +180,67 @@ const getAllUsers = async (req, res) => {
  * TOGGLE USER STATUS
  * Activate or deactivate a user account
  */
-const toggleUserStatus = async (req, res) => {
+toggleUserStatus = async (req, res) => {
     const { userId } = req.params;
-    const { is_verified } = req.body;
-    
+    const { is_verified, is_active } = req.body;
+
+    // Accept either is_verified or is_active from frontend
+    const newStatus = is_verified !== undefined ? is_verified : is_active;
+
+    if (newStatus === undefined) {
+        return res.status(400).json({
+            success: false,
+            message: 'Status value is required (is_verified or is_active)'
+        });
+    }
+
     try {
-        // Get user details for audit log
+        // Get user details for audit log - include employee_id for judges
         const userResult = await db.query(
-            'SELECT email, full_name, role FROM users WHERE id = $1',
+            'SELECT email, full_name, role, employee_id FROM users WHERE id = $1',
             [userId]
         );
-        
+
         if (userResult.rows.length === 0) {
             return res.status(404).json({
                 success: false,
                 message: 'User not found'
             });
         }
-        
+
         const user = userResult.rows[0];
-        
+
         // Update user status
         await db.query(
             'UPDATE users SET is_verified = $1, updated_at = NOW() WHERE id = $2',
-            [is_verified, userId]
+            [newStatus, userId]
         );
-        
-        // Create audit log
+
+        // Create audit log with role-aware details
+        const auditDetails = {
+            target_user: user.email,
+            target_role: user.role,
+            new_status: newStatus
+        };
+
+        // Only include employee_id if it exists (for judges)
+        if (user.employee_id) {
+            auditDetails.employee_id = user.employee_id;
+        }
+
         await createAuditLog({
             user_id: req.user.id,
-            action: is_verified ? 'USER_ACTIVATED' : 'USER_DEACTIVATED',
+            action: newStatus ? 'USER_ACTIVATED' : 'USER_DEACTIVATED',
             entity_type: 'user',
             entity_id: parseInt(userId),
             ip_address: req.ip,
             user_agent: req.headers['user-agent'],
-            details: {
-                target_user: user.email,
-                target_role: user.role,
-                new_status: is_verified
-            }
+            details: auditDetails
         });
-        
+
         res.json({
             success: true,
-            message: `User ${is_verified ? 'activated' : 'deactivated'} successfully`
+            message: `User ${newStatus ? 'activated' : 'deactivated'} successfully`
         });
     } catch (err) {
         console.error('Toggle User Status Error:', err);
@@ -232,7 +249,7 @@ const toggleUserStatus = async (req, res) => {
             message: 'Failed to update user status'
         });
     }
-};
+}
 
 /**
  * GET PENDING LAWYER VERIFICATIONS
@@ -452,18 +469,6 @@ const createAuditLog = async (logData) => {
     }
 };
 
-module.exports = {
-    getSystemStats,
-    getAllUsers,
-    toggleUserStatus,
-    getPendingLawyers,
-    verifyLawyer,
-    getAuditLogs,
-    createAuditLog,
-    createJudge
-};
-
-
 /**
  * CREATE JUDGE
  * Admin creates a new judge account
@@ -549,4 +554,60 @@ const createJudge = async (req, res) => {
             message: 'Failed to create judge account'
         });
     }
+};
+
+/**
+ * GET SINGLE USER BY ID
+ * Returns full user details including role-specific fields
+ */
+const getUserById = async (req, res) => {
+    const { userId } = req.params;
+
+    try {
+        const result = await db.query(
+            `SELECT
+                u.id,
+                u.email,
+                u.full_name,
+                u.phone,
+                u.address,
+                u.role,
+                u.is_verified,
+                u.employee_id,
+                u.court_hall_number,
+                u.linked_lawyer_id,
+                u.created_at,
+                u.updated_at,
+                ls.bar_council_id,
+                ls.total_cases,
+                ls.wins,
+                ls.losses,
+                ls.win_rate
+            FROM users u
+            LEFT JOIN lawyer_stats ls ON u.id = ls.user_id
+            WHERE u.id = $1`,
+            [userId]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({ success: false, message: 'User not found' });
+        }
+
+        res.json({ success: true, user: result.rows[0] });
+    } catch (err) {
+        console.error('Get User By ID Error:', err);
+        res.status(500).json({ success: false, message: 'Failed to fetch user details' });
+    }
+};
+
+module.exports = {
+    getSystemStats,
+    getAllUsers,
+    getUserById,
+    toggleUserStatus,
+    getPendingLawyers,
+    verifyLawyer,
+    getAuditLogs,
+    createAuditLog,
+    createJudge
 };

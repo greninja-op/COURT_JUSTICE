@@ -1,456 +1,225 @@
-import React, { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { Box, Typography, Grid, IconButton, Table, TableHead, TableBody, TableRow, TableCell } from '@mui/material'
 import {
-  Box,
-  Typography,
-  Button,
-  Paper,
-  Chip,
-  Tabs,
-  Tab,
-  Card,
-  CardContent,
-  Grid,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  IconButton,
-  Tooltip,
-  TextField,
-  Divider
-} from '@mui/material';
-import {
-  ArrowBack as BackIcon,
-  Upload as UploadIcon,
-  Visibility as ViewIcon,
-  Download as DownloadIcon,
-  Description as DescriptionIcon,
-  Gavel as GavelIcon,
-  Person as PersonIcon,
-  Business as BusinessIcon,
-  CalendarToday as CalendarIcon,
-  LocationOn as LocationIcon,
-  Notes as NotesIcon
-} from '@mui/icons-material';
+  ArrowBack, Gavel, Description, NotificationsActive, StickyNote2,
+  Download, Visibility, CalendarToday, Person, LocationOn
+} from '@mui/icons-material'
+import { useNavigate } from 'react-router-dom'
+import { C, G, FF, MONO, GlassCard, SectionHeader, StatusBadge, tableHeaderSx, tableCellSx } from './lawyerTheme'
 
-// Tab Panel Component
-function TabPanel({ children, value, index }) {
-  return (
-    <div hidden={value !== index}>
-      {value === index && <Box sx={{ py: 3 }}>{children}</Box>}
-    </div>
-  );
+const TABS = ['Overview', 'Documents', 'Orders', 'Private Notes']
+const TAB_ICONS = [<Gavel sx={{ fontSize: 14 }} />, <Description sx={{ fontSize: 14 }} />, <NotificationsActive sx={{ fontSize: 14 }} />, <StickyNote2 sx={{ fontSize: 14 }} />]
+
+const mockCases = {
+  '1': {
+    title: 'Rahul Menon vs State of Kerala', caseNumber: 'KL/HC/2025/123456', type: 'Criminal',
+    status: 'Active', court: 'High Court of Kerala', judge: 'Hon. Justice Priya Nair',
+    filedDate: '2025-01-15', nextHearing: '2026-03-10', description: 'Criminal appeal challenging conviction under Section 302 IPC. Primary defense argued procedural irregularities during investigation.',
+    documents: [
+      { id: 1, name: 'FIR Copy.pdf', type: 'FIR', date: '2025-01-10', size: '2.1 MB' },
+      { id: 2, name: 'Charge Sheet.pdf', type: 'Legal', date: '2025-02-20', size: '5.4 MB' },
+      { id: 3, name: 'Witness Statement.pdf', type: 'Evidence', date: '2025-03-05', size: '1.2 MB' },
+    ],
+    orders: [
+      { id: 1, date: '2025-02-01', judge: 'Justice Priya Nair', summary: 'Bail granted on surety of ₹1,00,000', type: 'Bail Order' },
+      { id: 2, date: '2025-03-15', judge: 'Justice Priya Nair', summary: 'Next hearing fixed for arguments on charge', type: 'Adjournment' },
+    ],
+  },
+  '2': {
+    title: 'Priya Sharma vs ABC Corporation', caseNumber: 'KL/DC/2025/789012', type: 'Civil',
+    status: 'Active', court: 'District Court, Ernakulam', judge: 'Hon. Justice Rajan Kumar',
+    filedDate: '2025-02-01', nextHearing: '2026-03-20', description: 'Civil suit for damages arising from breach of employment contract. Plaintiff seeks compensation of ₹25,00,000.',
+    documents: [
+      { id: 1, name: 'Employment Contract.pdf', type: 'Agreement', date: '2024-06-15', size: '3.2 MB' },
+      { id: 2, name: 'Termination Letter.pdf', type: 'Notice', date: '2025-01-20', size: '0.8 MB' },
+    ],
+    orders: [
+      { id: 1, date: '2025-02-15', judge: 'Justice Rajan Kumar', summary: 'Issued summons to defendant', type: 'Summons' },
+    ],
+  },
+  '3': {
+    title: 'State vs Anand Kumar', caseNumber: 'KL/SC/2024/456789', type: 'Criminal',
+    status: 'Disposed', court: 'Sessions Court, Thrissur', judge: 'Hon. Justice Meera Devi',
+    filedDate: '2024-06-10', nextHearing: null, description: 'Case under NDPS Act. Accused acquitted due to lack of corroborating evidence and procedural lapses.',
+    documents: [
+      { id: 1, name: 'Judgment.pdf', type: 'Judgment', date: '2025-01-30', size: '8.7 MB' },
+    ],
+    orders: [
+      { id: 1, date: '2025-01-30', judge: 'Justice Meera Devi', summary: 'Accused acquitted on all charges', type: 'Final Judgment' },
+    ],
+  },
+  '4': {
+    title: 'Lakshmi vs Suresh (Divorce)', caseNumber: 'KL/FC/2025/112233', type: 'Family',
+    status: 'Active', court: 'Family Court, Kochi', judge: 'Hon. Justice Anjali Menon',
+    filedDate: '2025-03-01', nextHearing: '2026-04-05', description: 'Mutual consent divorce petition under Section 13B of Hindu Marriage Act. Parties have agreed on settlement terms.',
+    documents: [
+      { id: 1, name: 'Marriage Certificate.pdf', type: 'Certificate', date: '2018-05-20', size: '1.1 MB' },
+      { id: 2, name: 'Settlement Deed.pdf', type: 'Agreement', date: '2025-02-25', size: '2.4 MB' },
+    ],
+    orders: [
+      { id: 1, date: '2025-03-10', judge: 'Justice Anjali Menon', summary: 'First motion granted. 6-month cooling period commenced.', type: 'First Motion' },
+    ],
+  },
 }
 
-const CaseDetailsLawyer = () => {
-  const { id } = useParams();
-  const navigate = useNavigate();
-  const [currentTab, setCurrentTab] = useState(0);
-  const [privateNotes, setPrivateNotes] = useState(
-    "Client mentioned he has an alibi for the incident date. Need to collect witness statements from the workplace. Medical records show client was hospitalized on the date of alleged incident."
-  );
+export default function CaseDetailsLawyer() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const [tab, setTab] = useState(0)
+  const [notes, setNotes] = useState('')
 
-  // Mock case data based on ID
-  const mockCases = {
-    1: {
-      title: "Amit Kumar vs State of Kerala",
-      cnr: "KLHC010012342025",
-      status: "Admission",
-      client: "Amit Kumar",
-      clientContact: "+91 98765 43210",
-      clientAddress: "123 MG Road, Kochi, Kerala",
-      opponent: "State of Kerala",
-      opposingCounsel: "Public Prosecutor, Kerala High Court",
-      acts: "IPC Section 379, 411",
-      filingDate: "January 25, 2026",
-      policeStation: "Palarivattom PS",
-      caseType: "Writ Petition (Civil)",
-      documents: [
-        { name: "Main Bail Petition.pdf", uploadDate: "Jan 20, 2026", type: "Petition" },
-        { name: "Medical Certificate.pdf", uploadDate: "Jan 22, 2026", type: "Evidence" },
-        { name: "Vakalathnama.pdf", uploadDate: "Jan 20, 2026", type: "Authorization" }
-      ],
-      orders: [
-        { name: "Interim Bail Granted.pdf", date: "Jan 25, 2026", description: "Court granted interim bail with conditions" },
-        { name: "Notice to Respondent.pdf", date: "Jan 21, 2026", description: "Notice issued to State" }
-      ]
-    },
-    2: {
-      title: "Priya Raj vs Circle Inspector, Kochi",
-      cnr: "KLHC010056782025",
-      status: "Hearing",
-      client: "Priya Raj",
-      clientContact: "+91 98765 12345",
-      clientAddress: "456 Park Street, Ernakulam, Kerala",
-      opponent: "Circle Inspector, Kochi",
-      opposingCounsel: "Public Prosecutor",
-      acts: "NDPS Act Section 20(b)(ii)(C)",
-      filingDate: "January 28, 2026",
-      policeStation: "Ernakulam Central PS",
-      caseType: "Bail Application",
-      documents: [
-        { name: "Bail Application.pdf", uploadDate: "Jan 28, 2026", type: "Petition" },
-        { name: "Character Certificate.pdf", uploadDate: "Jan 29, 2026", type: "Evidence" },
-        { name: "Surety Bond.pdf", uploadDate: "Feb 01, 2026", type: "Document" }
-      ],
-      orders: [
-        { name: "Hearing Notice.pdf", date: "Feb 05, 2026", description: "Next hearing scheduled for Feb 15" },
-        { name: "Objections Filed.pdf", date: "Feb 01, 2026", description: "Public Prosecutor filed objections" }
-      ]
-    },
-    3: {
-      title: "Green Earth NGO vs Industrial Corp Ltd",
-      cnr: "KLHC010099882024",
-      status: "Evidence",
-      client: "Green Earth NGO",
-      clientContact: "+91 98765 99999",
-      clientAddress: "789 Environmental Plaza, Kochi, Kerala",
-      opponent: "Industrial Corp Ltd",
-      opposingCounsel: "Adv. Ramesh Menon",
-      acts: "Environment Protection Act 1986, Water Act 1974",
-      filingDate: "November 15, 2024",
-      policeStation: "N/A",
-      caseType: "Public Interest Litigation",
-      documents: [
-        { name: "PIL Petition.pdf", uploadDate: "Nov 15, 2024", type: "Petition" },
-        { name: "Environmental Report.pdf", uploadDate: "Dec 10, 2024", type: "Evidence" },
-        { name: "Expert Testimony.pdf", uploadDate: "Jan 20, 2026", type: "Evidence" }
-      ],
-      orders: [
-        { name: "Site Inspection Order.pdf", date: "Dec 05, 2024", description: "Court ordered site inspection" },
-        { name: "Interim Injunction.pdf", date: "Nov 20, 2024", description: "Temporary injunction granted" }
-      ]
-    },
-    4: {
-      title: "Sarah Thomas vs Mathew Thomas",
-      cnr: "KLHC010044332024",
-      status: "Verdict Reserved",
-      client: "Sarah Thomas",
-      clientContact: "+91 98765 67890",
-      clientAddress: "321 Church Road, Thrissur, Kerala",
-      opponent: "Mathew Thomas",
-      opposingCounsel: "Adv. John Varghese",
-      acts: "Hindu Marriage Act Section 13(1)(ia)",
-      filingDate: "March 10, 2024",
-      policeStation: "N/A",
-      caseType: "Divorce Petition",
-      documents: [
-        { name: "Divorce Petition.pdf", uploadDate: "Mar 10, 2024", type: "Petition" },
-        { name: "Marriage Certificate.pdf", uploadDate: "Mar 10, 2024", type: "Document" },
-        { name: "Evidence Affidavit.pdf", uploadDate: "Sep 05, 2025", type: "Evidence" }
-      ],
-      orders: [
-        { name: "Verdict Reserved Order.pdf", date: "Jan 15, 2026", description: "Court reserved verdict after final arguments" },
-        { name: "Evidence Completion Order.pdf", date: "Dec 20, 2025", description: "Evidence stage completed" }
-      ]
-    }
-  };
+  const c = mockCases[id]
+  if (!c) return (
+    <Box sx={{ textAlign: 'center', py: 8 }}>
+      <Typography sx={{ fontFamily: FF, fontSize: '1rem', color: C.text3 }}>Case not found</Typography>
+    </Box>
+  )
 
-  const caseData = mockCases[id] || mockCases[1];
-
-  const getStatusColor = (status) => {
-    switch(status) {
-      case 'Admission': return 'info';
-      case 'Hearing': return 'primary';
-      case 'Evidence': return 'secondary';
-      case 'Verdict Reserved': return 'warning';
-      default: return 'default';
-    }
-  };
+  const statusColor = { Active: C.green, Disposed: C.text3, Pending: C.amber }
 
   return (
-    <Box sx={{ p: 3, bgcolor: '#f8fafc', minHeight: '100vh' }}>
-      {/* Back Button */}
-      <Button 
-        startIcon={<BackIcon />} 
-        onClick={() => navigate('/lawyer/docket')}
-        sx={{ mb: 2 }}
-      >
-        Back to Docket
-      </Button>
-
-      {/* Header Section */}
-      <Paper elevation={0} sx={{ p: 3, mb: 3, borderRadius: 3, border: '1px solid #e2e8f0' }}>
-        <Box display="flex" justifyContent="space-between" alignItems="start" mb={2}>
-          <Box>
-            <Typography variant="h4" fontWeight="bold" color="primary.main" gutterBottom>
-              {caseData.title}
-            </Typography>
-            <Box display="flex" gap={2} alignItems="center">
-              <Typography variant="body2" color="text.secondary" fontFamily="monospace">
-                CNR: {caseData.cnr}
-              </Typography>
-              <Chip 
-                label={caseData.status} 
-                color={getStatusColor(caseData.status)}
-                sx={{ fontWeight: 'bold' }}
-              />
-            </Box>
-          </Box>
-          <Button 
-            variant="contained" 
-            startIcon={<UploadIcon />}
-            sx={{ borderRadius: 2 }}
-          >
-            Upload Document
-          </Button>
+    <Box>
+      {/* Header */}
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2.5 }}>
+        <IconButton onClick={() => navigate(-1)} sx={{ color: C.text3 }}><ArrowBack /></IconButton>
+        <Box>
+          <Typography sx={{ fontFamily: FF, fontSize: '0.68rem', fontWeight: 600, color: C.p2, letterSpacing: 1, textTransform: 'uppercase' }}>Case File</Typography>
+          <Typography sx={{ fontFamily: FF, fontSize: '1.1rem', fontWeight: 700, color: C.text }}>{c.title}</Typography>
         </Box>
-      </Paper>
+      </Box>
 
-      {/* Navigation Tabs */}
-      <Paper elevation={0} sx={{ borderRadius: 3, border: '1px solid #e2e8f0' }}>
-        <Tabs 
-          value={currentTab} 
-          onChange={(e, newValue) => setCurrentTab(newValue)}
-          sx={{ borderBottom: 1, borderColor: 'divider', px: 2 }}
-        >
-          <Tab label="Overview" icon={<DescriptionIcon />} iconPosition="start" />
-          <Tab label="Case Documents" icon={<DescriptionIcon />} iconPosition="start" />
-          <Tab label="Court Orders" icon={<GavelIcon />} iconPosition="start" />
-          <Tab label="Private Notes" icon={<NotesIcon />} iconPosition="start" />
-        </Tabs>
+      {/* Tabs */}
+      <Box sx={{ display: 'flex', gap: 0.5, mb: 2.5 }}>
+        {TABS.map((t, i) => (
+          <Box key={t} onClick={() => setTab(i)} sx={{
+            px: 1.8, py: 0.7, borderRadius: '10px', cursor: 'pointer',
+            bgcolor: tab === i ? C.violetBg : 'transparent',
+            border: tab === i ? `1px solid ${C.p2}40` : '1px solid transparent',
+            display: 'flex', alignItems: 'center', gap: 0.6, transition: 'all 0.2s',
+            '&:hover': { bgcolor: C.surfaceH },
+          }}>
+            <Box sx={{ color: tab === i ? C.p2 : C.text3 }}>{TAB_ICONS[i]}</Box>
+            <Typography sx={{ fontFamily: FF, fontSize: '0.75rem', fontWeight: 600, color: tab === i ? C.p2 : C.text3 }}>{t}</Typography>
+          </Box>
+        ))}
+      </Box>
 
-        {/* Tab 1: Overview */}
-        <TabPanel value={currentTab} index={0}>
-          <Grid container spacing={3} sx={{ px: 2 }}>
-            {/* Client Details Card */}
-            <Grid item xs={12} md={6}>
-              <Card elevation={2}>
-                <CardContent>
-                  <Box display="flex" alignItems="center" gap={1} mb={2}>
-                    <PersonIcon color="primary" />
-                    <Typography variant="h6" fontWeight="bold">
-                      Client Details
-                    </Typography>
-                  </Box>
-                  <Divider sx={{ mb: 2 }} />
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    <Box>
-                      <Typography variant="caption" color="text.secondary">Name</Typography>
-                      <Typography variant="body1" fontWeight="medium">{caseData.client}</Typography>
+      {/* Overview Tab */}
+      {tab === 0 && (
+        <Grid container spacing={2}>
+          <Grid item xs={12} md={7}>
+            <GlassCard sx={{ p: 2.5 }} delay={0.1} hover={false}>
+              <Typography sx={{ fontFamily: FF, fontSize: '0.88rem', fontWeight: 700, color: C.text, mb: 2 }}>Case Information</Typography>
+              <Grid container spacing={2}>
+                {[
+                  { icon: <Description sx={{ fontSize: 14 }} />, label: 'Case No.', value: c.caseNumber },
+                  { icon: <Gavel sx={{ fontSize: 14 }} />, label: 'Type', value: c.type },
+                  { icon: <LocationOn sx={{ fontSize: 14 }} />, label: 'Court', value: c.court },
+                  { icon: <Person sx={{ fontSize: 14 }} />, label: 'Judge', value: c.judge },
+                  { icon: <CalendarToday sx={{ fontSize: 14 }} />, label: 'Filed', value: c.filedDate },
+                  { icon: <CalendarToday sx={{ fontSize: 14 }} />, label: 'Next Hearing', value: c.nextHearing || 'N/A' },
+                ].map((item, i) => (
+                  <Grid item xs={6} key={i}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, mb: 0.3 }}>
+                      <Box sx={{ color: C.p2 }}>{item.icon}</Box>
+                      <Typography sx={{ fontFamily: FF, fontSize: '0.68rem', color: C.text3 }}>{item.label}</Typography>
                     </Box>
-                    <Box>
-                      <Typography variant="caption" color="text.secondary">Contact</Typography>
-                      <Typography variant="body1">{caseData.clientContact}</Typography>
-                    </Box>
-                    <Box>
-                      <Typography variant="caption" color="text.secondary">Address</Typography>
-                      <Typography variant="body1">{caseData.clientAddress}</Typography>
-                    </Box>
-                  </Box>
-                </CardContent>
-              </Card>
-            </Grid>
-
-            {/* Opposing Party Card */}
-            <Grid item xs={12} md={6}>
-              <Card elevation={2}>
-                <CardContent>
-                  <Box display="flex" alignItems="center" gap={1} mb={2}>
-                    <BusinessIcon color="error" />
-                    <Typography variant="h6" fontWeight="bold">
-                      Opposing Party
-                    </Typography>
-                  </Box>
-                  <Divider sx={{ mb: 2 }} />
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    <Box>
-                      <Typography variant="caption" color="text.secondary">Respondent</Typography>
-                      <Typography variant="body1" fontWeight="medium">{caseData.opponent}</Typography>
-                    </Box>
-                    <Box>
-                      <Typography variant="caption" color="text.secondary">Opposing Counsel</Typography>
-                      <Typography variant="body1">{caseData.opposingCounsel}</Typography>
-                    </Box>
-                  </Box>
-                </CardContent>
-              </Card>
-            </Grid>
-
-            {/* Case Information Card */}
-            <Grid item xs={12}>
-              <Card elevation={2}>
-                <CardContent>
-                  <Box display="flex" alignItems="center" gap={1} mb={2}>
-                    <GavelIcon color="primary" />
-                    <Typography variant="h6" fontWeight="bold">
-                      Case Information
-                    </Typography>
-                  </Box>
-                  <Divider sx={{ mb: 2 }} />
-                  <Grid container spacing={3}>
-                    <Grid item xs={12} md={4}>
-                      <Typography variant="caption" color="text.secondary">Acts & Sections</Typography>
-                      <Typography variant="body1" fontWeight="medium">{caseData.acts}</Typography>
-                    </Grid>
-                    <Grid item xs={12} md={4}>
-                      <Typography variant="caption" color="text.secondary">Case Type</Typography>
-                      <Typography variant="body1" fontWeight="medium">{caseData.caseType}</Typography>
-                    </Grid>
-                    <Grid item xs={12} md={4}>
-                      <Typography variant="caption" color="text.secondary">Filing Date</Typography>
-                      <Typography variant="body1" fontWeight="medium">{caseData.filingDate}</Typography>
-                    </Grid>
-                    {caseData.policeStation !== 'N/A' && (
-                      <Grid item xs={12} md={4}>
-                        <Typography variant="caption" color="text.secondary">Police Station</Typography>
-                        <Typography variant="body1" fontWeight="medium">{caseData.policeStation}</Typography>
-                      </Grid>
-                    )}
+                    <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', fontWeight: 600, color: C.text, pl: 2.8 }}>{item.value}</Typography>
                   </Grid>
-                </CardContent>
-              </Card>
-            </Grid>
+                ))}
+              </Grid>
+              <Box sx={{ mt: 2, pt: 2, borderTop: `1px solid ${C.glassB}` }}>
+                <Typography sx={{ fontFamily: FF, fontSize: '0.72rem', fontWeight: 600, color: C.text3, mb: 0.5 }}>Description</Typography>
+                <Typography sx={{ fontFamily: FF, fontSize: '0.8rem', color: C.text2, lineHeight: 1.7 }}>{c.description}</Typography>
+              </Box>
+            </GlassCard>
           </Grid>
-        </TabPanel>
+          <Grid item xs={12} md={5}>
+            <GlassCard sx={{ p: 2.5 }} delay={0.15} hover={false}>
+              <Typography sx={{ fontFamily: FF, fontSize: '0.88rem', fontWeight: 700, color: C.text, mb: 1.5 }}>Status</Typography>
+              <StatusBadge label={c.status.toUpperCase()} color={statusColor[c.status] || C.text3} bg={c.status === 'Active' ? C.greenBg : C.surface} />
+              <Box sx={{ mt: 2.5, p: 2, borderRadius: '12px', bgcolor: C.surface }}>
+                <Typography sx={{ fontFamily: FF, fontSize: '0.72rem', fontWeight: 600, color: C.text3, mb: 0.3 }}>Quick Stats</Typography>
+                <Typography sx={{ fontFamily: FF, fontSize: '0.78rem', color: C.text2 }}>Documents: {c.documents.length}</Typography>
+                <Typography sx={{ fontFamily: FF, fontSize: '0.78rem', color: C.text2 }}>Orders: {c.orders.length}</Typography>
+              </Box>
+            </GlassCard>
+          </Grid>
+        </Grid>
+      )}
 
-        {/* Tab 2: Case Documents */}
-        <TabPanel value={currentTab} index={1}>
-          <Box sx={{ px: 2 }}>
-            <TableContainer component={Paper} elevation={2}>
-              <Table>
-                <TableHead sx={{ bgcolor: '#f1f5f9' }}>
-                  <TableRow>
-                    <TableCell><strong>Document Name</strong></TableCell>
-                    <TableCell><strong>Type</strong></TableCell>
-                    <TableCell><strong>Upload Date</strong></TableCell>
-                    <TableCell align="center"><strong>Actions</strong></TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {caseData.documents.map((doc, index) => (
-                    <TableRow key={index} hover>
-                      <TableCell>
-                        <Box display="flex" alignItems="center" gap={1}>
-                          <DescriptionIcon color="primary" fontSize="small" />
-                          <Typography variant="body2">{doc.name}</Typography>
-                        </Box>
-                      </TableCell>
-                      <TableCell>
-                        <Chip label={doc.type} size="small" variant="outlined" />
-                      </TableCell>
-                      <TableCell>
-                        <Typography variant="body2" color="text.secondary">
-                          {doc.uploadDate}
-                        </Typography>
-                      </TableCell>
-                      <TableCell align="center">
-                        <Tooltip title="View Document">
-                          <IconButton color="primary" size="small">
-                            <ViewIcon />
-                          </IconButton>
-                        </Tooltip>
-                        <Tooltip title="Download">
-                          <IconButton color="default" size="small">
-                            <DownloadIcon />
-                          </IconButton>
-                        </Tooltip>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </Box>
-        </TabPanel>
+      {/* Documents Tab */}
+      {tab === 1 && (
+        <GlassCard sx={{ p: 0 }} delay={0.1} hover={false}>
+          <Table>
+            <TableHead>
+              <TableRow>
+                {['Document', 'Type', 'Date', 'Size', ''].map(h => (
+                  <TableCell key={h} sx={tableHeaderSx}>{h}</TableCell>
+                ))}
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {c.documents.map(d => (
+                <TableRow key={d.id} sx={{ '&:hover': { bgcolor: C.surfaceH } }}>
+                  <TableCell sx={tableCellSx}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <Description sx={{ fontSize: 16, color: C.p2 }} />
+                      <Typography sx={{ fontFamily: FF, fontSize: '0.78rem', fontWeight: 600, color: C.text }}>{d.name}</Typography>
+                    </Box>
+                  </TableCell>
+                  <TableCell sx={tableCellSx}><StatusBadge label={d.type} color={C.sky} bg={C.blueBg} /></TableCell>
+                  <TableCell sx={tableCellSx}><Typography sx={{ fontFamily: MONO, fontSize: '0.72rem', color: C.text3 }}>{d.date}</Typography></TableCell>
+                  <TableCell sx={tableCellSx}><Typography sx={{ fontFamily: FF, fontSize: '0.72rem', color: C.text3 }}>{d.size}</Typography></TableCell>
+                  <TableCell sx={tableCellSx}>
+                    <Box sx={{ display: 'flex', gap: 0.5 }}>
+                      <IconButton sx={{ color: C.p2 }}><Visibility sx={{ fontSize: 16 }} /></IconButton>
+                      <IconButton sx={{ color: C.text3 }}><Download sx={{ fontSize: 16 }} /></IconButton>
+                    </Box>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </GlassCard>
+      )}
 
-        {/* Tab 3: Court Orders */}
-        <TabPanel value={currentTab} index={2}>
-          <Box sx={{ px: 2 }}>
-            <TableContainer component={Paper} elevation={2}>
-              <Table>
-                <TableHead sx={{ bgcolor: '#f1f5f9' }}>
-                  <TableRow>
-                    <TableCell><strong>Order Name</strong></TableCell>
-                    <TableCell><strong>Date</strong></TableCell>
-                    <TableCell><strong>Description</strong></TableCell>
-                    <TableCell align="center"><strong>Actions</strong></TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {caseData.orders.map((order, index) => (
-                    <TableRow key={index} hover>
-                      <TableCell>
-                        <Box display="flex" alignItems="center" gap={1}>
-                          <GavelIcon color="secondary" fontSize="small" />
-                          <Typography variant="body2" fontWeight="medium">
-                            {order.name}
-                          </Typography>
-                        </Box>
-                      </TableCell>
-                      <TableCell>
-                        <Typography variant="body2" color="text.secondary">
-                          {order.date}
-                        </Typography>
-                      </TableCell>
-                      <TableCell>
-                        <Typography variant="body2">
-                          {order.description}
-                        </Typography>
-                      </TableCell>
-                      <TableCell align="center">
-                        <Tooltip title="View Order">
-                          <IconButton color="primary" size="small">
-                            <ViewIcon />
-                          </IconButton>
-                        </Tooltip>
-                        <Tooltip title="Download">
-                          <IconButton color="default" size="small">
-                            <DownloadIcon />
-                          </IconButton>
-                        </Tooltip>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </Box>
-        </TabPanel>
-
-        {/* Tab 4: Private Notes */}
-        <TabPanel value={currentTab} index={3}>
-          <Box sx={{ px: 2 }}>
-            <Card elevation={2}>
-              <CardContent>
-                <Box display="flex" alignItems="center" gap={1} mb={2}>
-                  <NotesIcon color="primary" />
-                  <Typography variant="h6" fontWeight="bold">
-                    Strategy & Private Notes
-                  </Typography>
+      {/* Orders Tab */}
+      {tab === 2 && (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          {c.orders.map(o => (
+            <GlassCard key={o.id} sx={{ p: 2 }} delay={0.1}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
+                <Box>
+                  <StatusBadge label={o.type} color={C.p2} bg={C.violetBg} />
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', fontWeight: 600, color: C.text, mt: 0.8 }}>{o.summary}</Typography>
                 </Box>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                  These notes are private and only visible to you. Use this space to document case strategy, important observations, and action items.
-                </Typography>
-                <TextField
-                  fullWidth
-                  multiline
-                  rows={12}
-                  value={privateNotes}
-                  onChange={(e) => setPrivateNotes(e.target.value)}
-                  placeholder="Enter your private notes here..."
-                  variant="outlined"
-                  sx={{ 
-                    '& .MuiOutlinedInput-root': {
-                      bgcolor: '#fafafa'
-                    }
-                  }}
-                />
-                <Box display="flex" justifyContent="flex-end" mt={2}>
-                  <Button variant="contained">
-                    Save Notes
-                  </Button>
-                </Box>
-              </CardContent>
-            </Card>
-          </Box>
-        </TabPanel>
-      </Paper>
+                <Typography sx={{ fontFamily: MONO, fontSize: '0.68rem', color: C.text3 }}>{o.date}</Typography>
+              </Box>
+              <Typography sx={{ fontFamily: FF, fontSize: '0.72rem', color: C.text3 }}>By {o.judge}</Typography>
+            </GlassCard>
+          ))}
+        </Box>
+      )}
+
+      {/* Notes Tab */}
+      {tab === 3 && (
+        <GlassCard sx={{ p: 2.5 }} delay={0.1} hover={false}>
+          <Typography sx={{ fontFamily: FF, fontSize: '0.88rem', fontWeight: 700, color: C.text, mb: 1.5 }}>Private Case Notes</Typography>
+          <Typography sx={{ fontFamily: FF, fontSize: '0.72rem', color: C.text3, mb: 1.5 }}>These notes are visible only to you and are not part of the official record.</Typography>
+          <textarea
+            value={notes}
+            onChange={e => setNotes(e.target.value)}
+            placeholder="Add your private notes about this case..."
+            style={{
+              width: '100%', minHeight: 250, padding: '16px', borderRadius: '12px',
+              backgroundColor: C.surface, border: `1px solid ${C.glassB}`, color: C.text,
+              fontFamily: MONO, fontSize: '0.82rem', lineHeight: 1.7, resize: 'vertical', outline: 'none',
+            }}
+          />
+        </GlassCard>
+      )}
     </Box>
-  );
-};
-
-export default CaseDetailsLawyer;
+  )
+}

@@ -69,7 +69,7 @@ export default function Register() {
           New User Registration
         </Typography>
         <Typography variant="body1" align="center" color="textSecondary" mb={3}>
-          Create your Court Justice account
+          Create your LexiNode account
         </Typography>
 
         {error && (

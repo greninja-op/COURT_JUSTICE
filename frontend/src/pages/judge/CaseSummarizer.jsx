@@ -1,332 +1,315 @@
 import { useState } from 'react'
 import {
-  Box, Typography, Paper, Grid, FormControl, InputLabel, Select, MenuItem,
-  Button, Card, CardContent, Divider, Chip, CircularProgress, Alert, List, ListItem, ListItemText,
-  Table, TableBody, TableCell, TableContainer, TableHead, TableRow
+  Box, Typography, Grid, FormControl, Select, MenuItem, CircularProgress,
+  Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
 } from '@mui/material'
 import {
   Summarize as SummarizeIcon,
   Gavel as GavelIcon,
   Download as DownloadIcon,
   Refresh as RefreshIcon,
-  CheckCircle as CheckIcon
+  CheckCircle as CheckIcon,
 } from '@mui/icons-material'
 import html2pdf from 'html2pdf.js'
+import { C, G, FF, MONO, GlassCard, SectionHeader, StatusBadge, tableHeaderSx, tableCellSx } from './judgeTheme'
 
-// Mock AI Summary Data
+/* ── Mock AI Summary ── */
 const mockAISummary = {
-  caseId: "BA-567/2025",
-  title: "AI Analysis: Bail Application vs State",
-  generatedAt: "Feb 02, 2026, 10:14 AM",
-  confidenceScore: "94%",
+  caseId: 'BA-567/2025',
+  title: 'AI Analysis: Bail Application vs State',
+  generatedAt: 'Feb 02, 2026, 10:14 AM',
+  confidenceScore: '94%',
   keyFacts: [
-    "Accused (Petitioner) was arrested on Jan 25th, 2026.",
-    "Charges filed under Section 379 (Theft) and Section 411 (Dishonestly receiving stolen property).",
-    "No prior criminal record found in the database.",
-    "Stolen property was NOT recovered from the petitioner's possession."
+    'Accused (Petitioner) was arrested on Jan 25th, 2026.',
+    'Charges filed under Section 379 (Theft) and Section 411 (Dishonestly receiving stolen property).',
+    'No prior criminal record found in the database.',
+    'Stolen property was NOT recovered from the petitioner\'s possession.',
   ],
   arguments: {
-    defense: "The petitioner claims he purchased the vehicle in good faith and has valid receipts. He alleges false implication due to local political rivalry.",
-    prosecution: "Police claim the receipt is forged and argue that releasing him will allow him to tamper with witnesses."
+    defense: 'The petitioner claims he purchased the vehicle in good faith and has valid receipts. He alleges false implication due to local political rivalry.',
+    prosecution: 'Police claim the receipt is forged and argue that releasing him will allow him to tamper with witnesses.',
   },
   precedents: [
-    { name: "State of Kerala vs. Raneesh (2019)", relevance: "High - Bail granted in similar Section 411 case." },
-    { name: "M. Kumar vs. State (2021)", relevance: "Medium - Bail denied due to flight risk." }
+    { name: 'State of Kerala vs. Raneesh (2019)', relevance: 'High - Bail granted in similar Section 411 case.' },
+    { name: 'M. Kumar vs. State (2021)', relevance: 'Medium - Bail denied due to flight risk.' },
   ],
-  recommendation: "Grant Bail with Conditions (Surrender Passport)."
+  recommendation: 'Grant Bail with Conditions (Surrender Passport).',
 }
 
 export default function CaseSummarizer() {
   const [selectedCase, setSelectedCase] = useState('')
-  const [status, setStatus] = useState('idle') // 'idle', 'loading', 'success'
+  const [status, setStatus] = useState('idle') // idle | loading | success
   const [error, setError] = useState('')
 
   const handleSummarize = () => {
-    if (!selectedCase) {
-      setError('Please select a case')
-      return
-    }
-
-    setError('')
-    setStatus('loading')
-
-    // Simulate AI processing with 2 second delay
-    setTimeout(() => {
-      setStatus('success')
-    }, 2000)
+    if (!selectedCase) { setError('Please select a case'); return }
+    setError(''); setStatus('loading')
+    setTimeout(() => setStatus('success'), 2000)
   }
 
   const handleDownloadReport = () => {
     if (status !== 'success') return
-
-    const element = document.getElementById('printable-summary-area')
-    const opt = {
-      margin: [0.3, 0.3, 0.3, 0.3], // Reduced margins (Top, Left, Bottom, Right)
+    const el = document.getElementById('printable-summary-area')
+    html2pdf().set({
+      margin: [0.3, 0.3, 0.3, 0.3],
       filename: `Case_Summary_${mockAISummary.caseId}.pdf`,
       image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { 
-        scale: 2, 
-        useCORS: true,
-        ignoreElements: (element) => element.classList.contains('no-print')
-      },
+      html2canvas: { scale: 2, useCORS: true, ignoreElements: (e) => e.classList.contains('no-print') },
       jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' },
-      pagebreak: { mode: ['avoid-all', 'css', 'legacy'] } // This prevents splitting
-    }
-    html2pdf().set(opt).from(element).save()
+      pagebreak: { mode: ['avoid-all', 'css', 'legacy'] },
+    }).from(el).save()
   }
 
-  const handleReset = () => {
-    setStatus('idle')
-    setError('')
+  const handleReset = () => { setStatus('idle'); setError('') }
+
+  const gSelect = {
+    fontFamily: FF, color: C.text,
+    bgcolor: C.glass, backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)',
+    borderRadius: '14px',
+    '& fieldset': { borderColor: C.glassB },
+    '&:hover fieldset': { borderColor: `${C.p2}60` },
+    '&.Mui-focused fieldset': { borderColor: C.p2, boxShadow: `0 0 12px ${C.p2}20` },
+    '& .MuiSelect-icon': { color: C.p2, transition: 'transform 0.25s ease' },
+    '&.Mui-focused .MuiSelect-icon': { color: C.p2 },
+    '& .MuiSelect-select': { py: 1.2 },
+  }
+
+  const gMenuProps = {
+    PaperProps: {
+      sx: {
+        bgcolor: C.bg2, backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
+        border: `1px solid ${C.glassB}`, borderRadius: '14px', mt: 0.5,
+        boxShadow: `0 12px 40px rgba(0,0,0,0.5), 0 0 30px ${C.p2}10`,
+        '& .MuiMenuItem-root': {
+          fontFamily: FF, fontSize: '0.84rem', color: C.text, borderRadius: '10px',
+          mx: 0.8, my: 0.3, transition: 'all 0.2s',
+          '&:hover': { bgcolor: C.violetBg, color: C.p2 },
+          '&.Mui-selected': { bgcolor: `${C.p2}18`, color: C.p2, fontWeight: 600,
+            '&:hover': { bgcolor: `${C.p2}25` },
+          },
+        },
+      },
+    },
   }
 
   return (
     <Box>
-      <Typography variant="h4" gutterBottom sx={{ color: 'error.main', fontWeight: 600 }}>
-        <SummarizeIcon sx={{ verticalAlign: 'middle', mr: 1 }} />
-        AI Case Summarizer
-      </Typography>
-      <Typography variant="body2" color="text.secondary" gutterBottom sx={{ mb: 3 }}>
+      <SectionHeader
+        label="AI-Powered Analysis"
+        title={<Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><SummarizeIcon sx={{ fontSize: 28 }} /> AI Case Summarizer</Box>}
+      />
+      <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', color: C.text3, mb: 3, mt: -2 }}>
         Generate comprehensive case summaries with AI analysis for faster judicial review
       </Typography>
 
       <Grid container spacing={3}>
-        {/* Case Selection */}
+        {/* ── Left panel — Case selection ── */}
         <Grid item xs={12} md={4}>
-          <Paper elevation={2} sx={{ p: 3 }}>
-            <Typography variant="h6" gutterBottom>
+          <GlassCard delay={0.05} sx={{ p: 3 }}>
+            <Typography sx={{ fontFamily: FF, fontSize: '0.88rem', fontWeight: 700, color: C.text, mb: 2 }}>
               Select Case
             </Typography>
 
             <FormControl fullWidth sx={{ mb: 2 }}>
-              <InputLabel>Case Number</InputLabel>
               <Select
-                value={selectedCase}
-                onChange={(e) => setSelectedCase(e.target.value)}
-                label="Case Number"
-                disabled={status === 'loading'}
+                value={selectedCase} onChange={(e) => setSelectedCase(e.target.value)}
+                displayEmpty disabled={status === 'loading'} sx={gSelect}
+                MenuProps={gMenuProps}
               >
+                <MenuItem value="" disabled><em style={{ color: C.text3 }}>Case Number</em></MenuItem>
                 <MenuItem value="BA-567/2025">BA 567/2025</MenuItem>
                 <MenuItem value="WP-1234/2025">WP(C) 1234/2025</MenuItem>
                 <MenuItem value="CRL-890/2025">CRL.A 890/2025</MenuItem>
               </Select>
             </FormControl>
 
+            {/* Case details mini card */}
             {selectedCase && status === 'idle' && (
-              <Card variant="outlined" sx={{ mb: 2, bgcolor: 'grey.50' }}>
-                <CardContent>
-                  <Typography variant="subtitle2" gutterBottom>
-                    Case Details
+              <Box sx={{ p: 2, borderRadius: '14px', bgcolor: C.surface, mb: 2 }}>
+                <Typography sx={{ fontFamily: FF, fontSize: '0.72rem', fontWeight: 600, color: C.text3, textTransform: 'uppercase', letterSpacing: '0.08em', mb: 1 }}>Case Details</Typography>
+                {[['Type', 'Bail Application'], ['Status', 'Hearing Scheduled'], ['Filed', 'Jan 26, 2026']].map(([l, v]) => (
+                  <Typography key={l} sx={{ fontFamily: FF, fontSize: '0.78rem', color: C.text2, mb: 0.3 }}>
+                    <Box component="span" sx={{ color: C.text3 }}>{l}:</Box> {v}
                   </Typography>
-                  <Typography variant="body2" color="text.secondary" gutterBottom>
-                    <strong>Type:</strong> Bail Application
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary" gutterBottom>
-                    <strong>Status:</strong> Hearing Scheduled
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary" gutterBottom>
-                    <strong>Filed:</strong> Jan 26, 2026
-                  </Typography>
-                  <Divider sx={{ my: 1 }} />
-                  <Typography variant="caption" color="text.secondary">
-                    Sarah Thomas vs Circle Inspector, Kochi
-                  </Typography>
-                </CardContent>
-              </Card>
+                ))}
+                <Box sx={{ height: 1, bgcolor: C.glassB, my: 1 }} />
+                <Typography sx={{ fontFamily: FF, fontSize: '0.72rem', color: C.text3 }}>Sarah Thomas vs Circle Inspector, Kochi</Typography>
+              </Box>
             )}
 
-            {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+            {/* Error */}
+            {error && (
+              <Box sx={{ p: 1.5, borderRadius: '12px', bgcolor: C.redBg, mb: 2 }}>
+                <Typography sx={{ fontFamily: FF, fontSize: '0.78rem', color: C.red }}>{error}</Typography>
+              </Box>
+            )}
 
+            {/* Loading */}
             {status === 'loading' && (
-              <Alert severity="info" sx={{ mb: 2 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                  <CircularProgress size={20} />
-                  <Typography variant="body2">
-                    AI is analyzing 50 pages of case documents...
-                  </Typography>
-                </Box>
-              </Alert>
+              <Box sx={{ p: 1.5, borderRadius: '12px', bgcolor: C.blueBg, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
+                <CircularProgress size={16} sx={{ color: C.cyan }} />
+                <Typography sx={{ fontFamily: FF, fontSize: '0.78rem', color: C.cyan }}>AI is analyzing 50 pages of case documents…</Typography>
+              </Box>
             )}
 
+            {/* Success */}
             {status === 'success' && (
-              <Alert severity="success" sx={{ mb: 2 }} icon={<CheckIcon />}>
-                <Typography variant="body2">
-                  Analysis complete! Confidence: {mockAISummary.confidenceScore}
-                </Typography>
-              </Alert>
+              <Box sx={{ p: 1.5, borderRadius: '12px', bgcolor: C.greenBg, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
+                <CheckIcon sx={{ fontSize: 16, color: C.green }} />
+                <Typography sx={{ fontFamily: FF, fontSize: '0.78rem', color: C.green }}>Analysis complete! Confidence: {mockAISummary.confidenceScore}</Typography>
+              </Box>
             )}
 
-            <Button
-              fullWidth
-              variant="contained"
-              size="large"
-              onClick={handleSummarize}
-              disabled={!selectedCase || status === 'loading' || status === 'success'}
-              startIcon={status === 'loading' ? <CircularProgress size={20} /> : <SummarizeIcon />}
+            {/* Summarize button */}
+            <Box
+              onClick={(!selectedCase || status === 'loading' || status === 'success') ? undefined : handleSummarize}
+              sx={{
+                py: 1.3, borderRadius: '14px', textAlign: 'center',
+                cursor: (!selectedCase || status === 'loading' || status === 'success') ? 'default' : 'pointer',
+                background: G.primary, fontFamily: FF, fontSize: '0.82rem', fontWeight: 700, color: '#fff',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.8,
+                opacity: (!selectedCase || status === 'loading' || status === 'success') ? 0.45 : 1,
+                transition: 'all 0.2s',
+                '&:hover': { transform: (!selectedCase || status === 'loading' || status === 'success') ? 'none' : 'translateY(-1px)', boxShadow: `0 4px 20px ${C.p2}40` },
+              }}
             >
-              {status === 'loading' ? 'Analyzing...' : 'Generate Summary'}
-            </Button>
+              {status === 'loading' ? <CircularProgress size={16} sx={{ color: '#fff' }} /> : <SummarizeIcon sx={{ fontSize: 16 }} />}
+              {status === 'loading' ? 'Analyzing…' : 'Generate Summary'}
+            </Box>
 
             {status === 'success' && (
-              <Button
-                fullWidth
-                variant="outlined"
-                sx={{ mt: 1 }}
-                startIcon={<RefreshIcon />}
+              <Box
                 onClick={handleReset}
+                sx={{
+                  mt: 1, py: 1, borderRadius: '12px', textAlign: 'center', cursor: 'pointer',
+                  border: `1px solid ${C.glassB}`, fontFamily: FF, fontSize: '0.78rem', color: C.text2,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.6,
+                  transition: 'all 0.2s', '&:hover': { bgcolor: C.surfaceH },
+                }}
               >
-                Clear Summary
-              </Button>
+                <RefreshIcon sx={{ fontSize: 14 }} /> Clear Summary
+              </Box>
             )}
-          </Paper>
+          </GlassCard>
         </Grid>
 
-        {/* Summary Display */}
+        {/* ── Right panel — Summary ── */}
         <Grid item xs={12} md={8}>
-          <Paper elevation={2} sx={{ p: 3, minHeight: 500 }}>
+          <GlassCard delay={0.1} sx={{ p: 3, minHeight: 500 }}>
             {status === 'success' ? (
               <Box id="printable-summary-area">
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                {/* Header */}
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
                   <Box>
-                    <Typography variant="h6" fontWeight="bold">
-                      <GavelIcon sx={{ verticalAlign: 'middle', mr: 1 }} />
-                      {mockAISummary.title}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      Generated: {mockAISummary.generatedAt}
-                    </Typography>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                      <GavelIcon sx={{ fontSize: 20, color: C.p2 }} />
+                      <Typography sx={{ fontFamily: FF, fontSize: '1rem', fontWeight: 700, color: C.text }}>{mockAISummary.title}</Typography>
+                    </Box>
+                    <Typography sx={{ fontFamily: MONO, fontSize: '0.68rem', color: C.text3 }}>Generated: {mockAISummary.generatedAt}</Typography>
                   </Box>
-                  <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }} className="no-print">
-                    <Chip 
-                      label={`Confidence: ${mockAISummary.confidenceScore}`} 
-                      color="success" 
-                      size="small"
-                    />
-                    <Button
-                      variant="outlined"
-                      size="small"
-                      startIcon={<DownloadIcon />}
+                  <Box className="no-print" sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                    <StatusBadge label={`Confidence: ${mockAISummary.confidenceScore}`} color={C.green} bg={C.greenBg} />
+                    <Box
                       onClick={handleDownloadReport}
+                      sx={{
+                        px: 1.5, py: 0.6, borderRadius: '10px', cursor: 'pointer',
+                        border: `1px solid ${C.glassB}`, fontFamily: FF, fontSize: '0.72rem', color: C.text2,
+                        display: 'flex', alignItems: 'center', gap: 0.5,
+                        transition: 'all 0.2s', '&:hover': { bgcolor: C.surfaceH },
+                      }}
                     >
-                      Download
-                    </Button>
+                      <DownloadIcon sx={{ fontSize: 14 }} /> Download
+                    </Box>
                   </Box>
                 </Box>
 
-                <Divider sx={{ my: 2 }} />
+                <Box sx={{ height: 1, bgcolor: C.glassB, my: 2 }} />
 
-                {/* Key Facts Section */}
+                {/* Key Facts */}
                 <Box sx={{ mb: 3 }}>
-                  <Typography variant="subtitle1" fontWeight="bold" gutterBottom sx={{ color: 'primary.main' }}>
-                    Key Facts Extracted
-                  </Typography>
-                  <Paper variant="outlined" sx={{ p: 2, bgcolor: 'grey.50' }}>
-                    <List dense>
-                      {mockAISummary.keyFacts.map((fact, index) => (
-                        <ListItem key={index} sx={{ py: 0.5 }}>
-                          <ListItemText
-                            primary={`• ${fact}`}
-                            primaryTypographyProps={{ variant: 'body2' }}
-                          />
-                        </ListItem>
-                      ))}
-                    </List>
-                  </Paper>
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.85rem', fontWeight: 700, color: C.p2, mb: 1 }}>Key Facts Extracted</Typography>
+                  <Box sx={{ p: 2, borderRadius: '14px', bgcolor: C.surface }}>
+                    {mockAISummary.keyFacts.map((f, i) => (
+                      <Typography key={i} sx={{ fontFamily: FF, fontSize: '0.8rem', color: C.text2, mb: 0.6, pl: 1 }}>• {f}</Typography>
+                    ))}
+                  </Box>
                 </Box>
 
-                {/* Arguments Table */}
+                {/* Arguments */}
                 <Box sx={{ mb: 3 }}>
-                  <Typography variant="subtitle1" fontWeight="bold" gutterBottom sx={{ color: 'primary.main' }}>
-                    Arguments Comparison
-                  </Typography>
-                  <TableContainer component={Paper} variant="outlined">
-                    <Table>
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.85rem', fontWeight: 700, color: C.p2, mb: 1 }}>Arguments Comparison</Typography>
+                  <Grid container spacing={2}>
+                    <Grid item xs={6}>
+                      <Box sx={{ p: 2, borderRadius: '14px', bgcolor: C.blueBg, height: '100%' }}>
+                        <Typography sx={{ fontFamily: FF, fontSize: '0.72rem', fontWeight: 700, color: C.cyan, textTransform: 'uppercase', letterSpacing: '0.06em', mb: 1 }}>Defense</Typography>
+                        <Typography sx={{ fontFamily: FF, fontSize: '0.8rem', color: C.text2, lineHeight: 1.6 }}>{mockAISummary.arguments.defense}</Typography>
+                      </Box>
+                    </Grid>
+                    <Grid item xs={6}>
+                      <Box sx={{ p: 2, borderRadius: '14px', bgcolor: C.amberBg, height: '100%' }}>
+                        <Typography sx={{ fontFamily: FF, fontSize: '0.72rem', fontWeight: 700, color: C.amber, textTransform: 'uppercase', letterSpacing: '0.06em', mb: 1 }}>Prosecution</Typography>
+                        <Typography sx={{ fontFamily: FF, fontSize: '0.8rem', color: C.text2, lineHeight: 1.6 }}>{mockAISummary.arguments.prosecution}</Typography>
+                      </Box>
+                    </Grid>
+                  </Grid>
+                </Box>
+
+                {/* Precedents */}
+                <Box sx={{ mb: 3 }}>
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.85rem', fontWeight: 700, color: C.p2, mb: 1 }}>Relevant Precedents</Typography>
+                  <TableContainer sx={{ borderRadius: '14px', border: `1px solid ${C.glassB}`, overflow: 'hidden' }}>
+                    <Table size="small">
                       <TableHead>
-                        <TableRow sx={{ bgcolor: 'grey.100' }}>
-                          <TableCell sx={{ width: '50%', fontWeight: 'bold' }}>Defense Position</TableCell>
-                          <TableCell sx={{ width: '50%', fontWeight: 'bold' }}>Prosecution Position</TableCell>
+                        <TableRow>
+                          <TableCell sx={tableHeaderSx}>Case</TableCell>
+                          <TableCell sx={tableHeaderSx}>Relevance</TableCell>
                         </TableRow>
                       </TableHead>
                       <TableBody>
-                        <TableRow>
-                          <TableCell sx={{ verticalAlign: 'top', bgcolor: 'blue.50' }}>
-                            <Typography variant="body2">
-                              {mockAISummary.arguments.defense}
-                            </Typography>
-                          </TableCell>
-                          <TableCell sx={{ verticalAlign: 'top', bgcolor: 'orange.50' }}>
-                            <Typography variant="body2">
-                              {mockAISummary.arguments.prosecution}
-                            </Typography>
-                          </TableCell>
-                        </TableRow>
+                        {mockAISummary.precedents.map((p, i) => (
+                          <TableRow key={i} sx={{ '&:hover': { bgcolor: C.surfaceH } }}>
+                            <TableCell sx={{ ...tableCellSx, fontWeight: 600 }}>{p.name}</TableCell>
+                            <TableCell sx={tableCellSx}>
+                              <StatusBadge
+                                label={p.relevance.split(' - ')[0]}
+                                color={p.relevance.startsWith('High') ? C.green : C.amber}
+                                bg={p.relevance.startsWith('High') ? C.greenBg : C.amberBg}
+                              />
+                              <Typography component="span" sx={{ fontFamily: FF, fontSize: '0.78rem', color: C.text2, ml: 1 }}>
+                                {p.relevance.split(' - ')[1]}
+                              </Typography>
+                            </TableCell>
+                          </TableRow>
+                        ))}
                       </TableBody>
                     </Table>
                   </TableContainer>
                 </Box>
 
-                {/* Precedents */}
-                <Box sx={{ mb: 3 }}>
-                  <Typography variant="subtitle1" fontWeight="bold" gutterBottom sx={{ color: 'primary.main' }}>
-                    Relevant Precedents
-                  </Typography>
-                  <List dense>
-                    {mockAISummary.precedents.map((precedent, index) => (
-                      <ListItem key={index} sx={{ py: 1 }}>
-                        <Card variant="outlined" sx={{ width: '100%' }}>
-                          <CardContent sx={{ py: 1.5 }}>
-                            <Typography variant="body2" fontWeight="bold" gutterBottom>
-                              {precedent.name}
-                            </Typography>
-                            <Typography variant="caption" color="text.secondary">
-                              {precedent.relevance}
-                            </Typography>
-                          </CardContent>
-                        </Card>
-                      </ListItem>
-                    ))}
-                  </List>
-                </Box>
-
                 {/* Recommendation */}
-                <Box sx={{ mb: 2 }}>
-                  <Typography variant="subtitle1" fontWeight="bold" gutterBottom sx={{ color: 'primary.main' }}>
-                    AI Recommendation
-                  </Typography>
-                  <Alert severity="warning" sx={{ bgcolor: 'warning.light' }}>
-                    <Typography variant="body1" fontWeight="bold">
-                      {mockAISummary.recommendation}
-                    </Typography>
-                  </Alert>
+                <Box sx={{ p: 2, borderRadius: '14px', background: `linear-gradient(135deg, ${C.p2}15, ${C.pink}10)`, border: `1px solid ${C.p2}30` }}>
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.72rem', fontWeight: 700, color: C.p2, textTransform: 'uppercase', letterSpacing: '0.08em', mb: 0.5 }}>AI Recommendation</Typography>
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.92rem', fontWeight: 700, color: C.text }}>{mockAISummary.recommendation}</Typography>
                 </Box>
-
-                <Divider sx={{ my: 2 }} />
-
-                <Typography variant="caption" color="text.secondary">
-                  ⚠️ This is an AI-generated summary for judicial assistance. Final decisions rest with the presiding judge.
-                </Typography>
               </Box>
             ) : (
-              <Box sx={{ textAlign: 'center', py: 10, color: 'text.secondary' }}>
-                <SummarizeIcon sx={{ fontSize: 80, opacity: 0.3, mb: 2 }} />
-                <Typography variant="h6" gutterBottom>
-                  No Summary Generated
-                </Typography>
-                <Typography variant="body2">
-                  Select a case and click "Generate Summary" to see AI analysis
-                </Typography>
+              /* Idle / loading placeholder */
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 400 }}>
+                <Box sx={{ textAlign: 'center' }}>
+                  <SummarizeIcon sx={{ fontSize: 64, color: C.text3, mb: 2 }} />
+                  <Typography sx={{ fontFamily: FF, fontSize: '1rem', color: C.text2, mb: 0.5 }}>
+                    {status === 'loading' ? 'Analyzing case documents…' : 'Select a case and generate summary'}
+                  </Typography>
+                  <Typography sx={{ fontFamily: FF, fontSize: '0.78rem', color: C.text3 }}>
+                    {status === 'loading' ? 'AI is processing court records' : 'AI analysis will appear here'}
+                  </Typography>
+                  {status === 'loading' && <CircularProgress size={24} sx={{ color: C.p2, mt: 2 }} />}
+                </Box>
               </Box>
             )}
-          </Paper>
+          </GlassCard>
         </Grid>
       </Grid>
-
-      <Alert severity="warning" sx={{ mt: 3 }}>
-        <Typography variant="body2">
-          <strong>Judicial Note:</strong> This AI tool analyzes case documents and generates summaries to assist in judicial review.
-          It does not replace judicial discretion or legal expertise.
-        </Typography>
-      </Alert>
     </Box>
   )
 }

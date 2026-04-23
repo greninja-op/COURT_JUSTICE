@@ -1,249 +1,136 @@
 import { useState, useEffect } from 'react'
 import {
-  Box, Typography, Paper, Grid, TextField, Button, Divider,
-  FormControl, InputLabel, Select, MenuItem, Switch, FormControlLabel,
-  Alert, Card, CardContent
+  Box, Typography, Grid, TextField, Switch, Snackbar, Alert
 } from '@mui/material'
-import { Save as SaveIcon } from '@mui/icons-material'
+import { Save } from '@mui/icons-material'
 import api from '../../api/axios'
+import { C, G, FF, MONO, GlassCard, SectionHeader } from './adminTheme'
+
+const inputSx = {
+  '& .MuiOutlinedInput-root': {
+    fontFamily: FF, fontSize: '0.82rem', color: C.text, borderRadius: '12px', bgcolor: C.surface,
+    '& fieldset': { borderColor: C.glassB }, '&:hover fieldset': { borderColor: `${C.p2}50` },
+    '&.Mui-focused fieldset': { borderColor: C.p2 },
+  },
+  '& .MuiInputLabel-root': { fontFamily: FF, fontSize: '0.78rem', color: C.text3 },
+  '& .MuiInputLabel-root.Mui-focused': { color: C.p2 },
+}
+
+const switchSx = { '& .MuiSwitch-switchBase.Mui-checked': { color: C.p2 }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: C.p2 } }
 
 export default function CourtSettings() {
-  const [settings, setSettings] = useState({
-    court_name: 'High Court of Kerala',
-    court_address: 'Ernakulam, Kerala, India',
-    court_email: 'hc.kerala@nic.in',
-    court_phone: '+91-484-2395745',
-    working_hours_start: '10:00',
-    working_hours_end: '17:00',
-    case_filing_fee: 500,
-    max_adjournments: 3,
-    hearing_duration_minutes: 30,
-    enable_online_filing: true,
-    enable_video_hearings: true,
-    require_lawyer_for_filing: false,
-    auto_assign_judges: true,
-    cnr_prefix: 'KL-HC'
+  const [s, setS] = useState({
+    court_name: 'High Court of Kerala', court_address: 'Ernakulam, Kerala, India',
+    court_email: 'hc.kerala@nic.in', court_phone: '+91-484-2395745',
+    working_hours_start: '10:00', working_hours_end: '17:00',
+    case_filing_fee: 500, max_adjournments: 3, hearing_duration_minutes: 30,
+    enable_online_filing: true, enable_video_hearings: true,
+    require_lawyer_for_filing: false, auto_assign_judges: true, cnr_prefix: 'KL-HC',
   })
-  const [success, setSuccess] = useState('')
-  const [error, setError] = useState('')
+  const [toast, setToast] = useState({ open: false, msg: '', sev: 'success' })
 
   useEffect(() => {
-    fetchSettings()
+    api.get('/admin/court-settings').then(r => setS(r.data)).catch(() => {})
   }, [])
 
-  const fetchSettings = async () => {
-    try {
-      const response = await api.get('/admin/court-settings')
-      setSettings(response.data)
-    } catch (err) {
-      console.error('Failed to fetch settings:', err)
-    }
-  }
-
-  const handleChange = (field, value) => {
-    setSettings({ ...settings, [field]: value })
-  }
+  const set = (k, v) => setS(p => ({ ...p, [k]: v }))
 
   const handleSave = async () => {
     try {
-      await api.put('/admin/court-settings', settings)
-      setSuccess('Settings saved successfully!')
-      setError('')
-      setTimeout(() => setSuccess(''), 3000)
-    } catch (err) {
-      setError('Failed to save settings')
-      setSuccess('')
-    }
+      await api.put('/admin/court-settings', s)
+      setToast({ open: true, msg: 'Settings saved', sev: 'success' })
+    } catch { setToast({ open: true, msg: 'Failed to save', sev: 'error' }) }
   }
+
+  const features = [
+    { key: 'enable_online_filing', label: 'Online Case Filing' },
+    { key: 'enable_video_hearings', label: 'Video Hearings' },
+    { key: 'require_lawyer_for_filing', label: 'Require Lawyer for Filing' },
+    { key: 'auto_assign_judges', label: 'Auto-Assign Judges' },
+  ]
 
   return (
     <Box>
-      <Typography variant="h4" gutterBottom>
-        Court Settings
-      </Typography>
-      <Typography variant="body2" color="text.secondary" gutterBottom sx={{ mb: 3 }}>
-        Configure court system parameters and operational settings
-      </Typography>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2.5 }}>
+        <SectionHeader label="Configuration" title="Court Settings" />
+        <Box onClick={handleSave} sx={{
+          px: 2, py: 0.8, borderRadius: '10px', cursor: 'pointer',
+          background: G.primary, display: 'flex', alignItems: 'center', gap: 0.5,
+          transition: 'all 0.25s', '&:hover': { transform: 'translateY(-1px)' },
+        }}>
+          <Save sx={{ fontSize: 16, color: '#fff' }} />
+          <Typography sx={{ fontFamily: FF, fontSize: '0.75rem', fontWeight: 600, color: '#fff' }}>Save All</Typography>
+        </Box>
+      </Box>
 
-      {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
-      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-
-      <Grid container spacing={3}>
-        {/* Court Information */}
-        <Grid item xs={12}>
-          <Paper elevation={2} sx={{ p: 3 }}>
-            <Typography variant="h6" gutterBottom>
-              Court Information
-            </Typography>
-            <Divider sx={{ mb: 2 }} />
-            <Grid container spacing={2}>
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="Court Name"
-                  value={settings.court_name}
-                  onChange={(e) => handleChange('court_name', e.target.value)}
-                />
-              </Grid>
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="CNR Prefix"
-                  value={settings.cnr_prefix}
-                  onChange={(e) => handleChange('cnr_prefix', e.target.value)}
-                />
-              </Grid>
-              <Grid item xs={12}>
-                <TextField
-                  fullWidth
-                  label="Court Address"
-                  value={settings.court_address}
-                  onChange={(e) => handleChange('court_address', e.target.value)}
-                  multiline
-                  rows={2}
-                />
-              </Grid>
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="Court Email"
-                  type="email"
-                  value={settings.court_email}
-                  onChange={(e) => handleChange('court_email', e.target.value)}
-                />
-              </Grid>
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="Court Phone"
-                  value={settings.court_phone}
-                  onChange={(e) => handleChange('court_phone', e.target.value)}
-                />
-              </Grid>
-            </Grid>
-          </Paper>
-        </Grid>
-
-        {/* Operational Settings */}
+      <Grid container spacing={2}>
+        {/* Court Info */}
         <Grid item xs={12} md={6}>
-          <Paper elevation={2} sx={{ p: 3 }}>
-            <Typography variant="h6" gutterBottom>
-              Operational Settings
-            </Typography>
-            <Divider sx={{ mb: 2 }} />
-            <Grid container spacing={2}>
-              <Grid item xs={6}>
-                <TextField
-                  fullWidth
-                  label="Working Hours Start"
-                  type="time"
-                  value={settings.working_hours_start}
-                  onChange={(e) => handleChange('working_hours_start', e.target.value)}
-                  InputLabelProps={{ shrink: true }}
-                />
+          <GlassCard sx={{ p: 2.5 }} delay={0.1} hover={false}>
+            <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', fontWeight: 700, color: C.text, mb: 2 }}>Court Information</Typography>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              <TextField label="Court Name" size="small" fullWidth sx={inputSx} value={s.court_name} onChange={e => set('court_name', e.target.value)} />
+              <TextField label="CNR Prefix" size="small" fullWidth sx={inputSx} value={s.cnr_prefix} onChange={e => set('cnr_prefix', e.target.value)} />
+              <TextField label="Court Address" size="small" fullWidth multiline rows={2} sx={inputSx} value={s.court_address} onChange={e => set('court_address', e.target.value)} />
+              <Grid container spacing={1.5}>
+                <Grid item xs={6}>
+                  <TextField label="Email" size="small" fullWidth type="email" sx={inputSx} value={s.court_email} onChange={e => set('court_email', e.target.value)} />
+                </Grid>
+                <Grid item xs={6}>
+                  <TextField label="Phone" size="small" fullWidth sx={inputSx} value={s.court_phone} onChange={e => set('court_phone', e.target.value)} />
+                </Grid>
               </Grid>
-              <Grid item xs={6}>
-                <TextField
-                  fullWidth
-                  label="Working Hours End"
-                  type="time"
-                  value={settings.working_hours_end}
-                  onChange={(e) => handleChange('working_hours_end', e.target.value)}
-                  InputLabelProps={{ shrink: true }}
-                />
-              </Grid>
-              <Grid item xs={12}>
-                <TextField
-                  fullWidth
-                  label="Case Filing Fee (₹)"
-                  type="number"
-                  value={settings.case_filing_fee}
-                  onChange={(e) => handleChange('case_filing_fee', parseInt(e.target.value))}
-                />
-              </Grid>
-              <Grid item xs={6}>
-                <TextField
-                  fullWidth
-                  label="Max Adjournments"
-                  type="number"
-                  value={settings.max_adjournments}
-                  onChange={(e) => handleChange('max_adjournments', parseInt(e.target.value))}
-                />
-              </Grid>
-              <Grid item xs={6}>
-                <TextField
-                  fullWidth
-                  label="Hearing Duration (min)"
-                  type="number"
-                  value={settings.hearing_duration_minutes}
-                  onChange={(e) => handleChange('hearing_duration_minutes', parseInt(e.target.value))}
-                />
-              </Grid>
-            </Grid>
-          </Paper>
-        </Grid>
-
-        {/* System Features */}
-        <Grid item xs={12} md={6}>
-          <Paper elevation={2} sx={{ p: 3 }}>
-            <Typography variant="h6" gutterBottom>
-              System Features
-            </Typography>
-            <Divider sx={{ mb: 2 }} />
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={settings.enable_online_filing}
-                    onChange={(e) => handleChange('enable_online_filing', e.target.checked)}
-                  />
-                }
-                label="Enable Online Case Filing"
-              />
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={settings.enable_video_hearings}
-                    onChange={(e) => handleChange('enable_video_hearings', e.target.checked)}
-                  />
-                }
-                label="Enable Video Hearings"
-              />
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={settings.require_lawyer_for_filing}
-                    onChange={(e) => handleChange('require_lawyer_for_filing', e.target.checked)}
-                  />
-                }
-                label="Require Lawyer for Filing"
-              />
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={settings.auto_assign_judges}
-                    onChange={(e) => handleChange('auto_assign_judges', e.target.checked)}
-                  />
-                }
-                label="Auto-Assign Judges to Cases"
-              />
             </Box>
-          </Paper>
+          </GlassCard>
         </Grid>
 
-        {/* Save Button */}
+        {/* Operational */}
+        <Grid item xs={12} md={6}>
+          <GlassCard sx={{ p: 2.5 }} delay={0.15} hover={false}>
+            <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', fontWeight: 700, color: C.text, mb: 2 }}>Operational Settings</Typography>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              <Grid container spacing={1.5}>
+                <Grid item xs={6}>
+                  <TextField label="Hours Start" size="small" fullWidth type="time" sx={inputSx} value={s.working_hours_start} onChange={e => set('working_hours_start', e.target.value)} InputLabelProps={{ shrink: true }} />
+                </Grid>
+                <Grid item xs={6}>
+                  <TextField label="Hours End" size="small" fullWidth type="time" sx={inputSx} value={s.working_hours_end} onChange={e => set('working_hours_end', e.target.value)} InputLabelProps={{ shrink: true }} />
+                </Grid>
+              </Grid>
+              <TextField label="Case Filing Fee (₹)" size="small" fullWidth type="number" sx={inputSx} value={s.case_filing_fee} onChange={e => set('case_filing_fee', parseInt(e.target.value) || 0)} />
+              <Grid container spacing={1.5}>
+                <Grid item xs={6}>
+                  <TextField label="Max Adjournments" size="small" fullWidth type="number" sx={inputSx} value={s.max_adjournments} onChange={e => set('max_adjournments', parseInt(e.target.value) || 0)} />
+                </Grid>
+                <Grid item xs={6}>
+                  <TextField label="Hearing (min)" size="small" fullWidth type="number" sx={inputSx} value={s.hearing_duration_minutes} onChange={e => set('hearing_duration_minutes', parseInt(e.target.value) || 0)} />
+                </Grid>
+              </Grid>
+            </Box>
+          </GlassCard>
+        </Grid>
+
+        {/* Features */}
         <Grid item xs={12}>
-          <Button
-            variant="contained"
-            size="large"
-            startIcon={<SaveIcon />}
-            onClick={handleSave}
-            fullWidth
-          >
-            Save All Settings
-          </Button>
+          <GlassCard sx={{ p: 2.5 }} delay={0.2} hover={false}>
+            <Typography sx={{ fontFamily: FF, fontSize: '0.82rem', fontWeight: 700, color: C.text, mb: 2 }}>System Features</Typography>
+            <Grid container spacing={1.5}>
+              {features.map(f => (
+                <Grid item xs={12} sm={6} key={f.key}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', p: 1.5, borderRadius: '12px', bgcolor: C.surface }}>
+                    <Typography sx={{ fontFamily: FF, fontSize: '0.78rem', color: C.text2 }}>{f.label}</Typography>
+                    <Switch checked={s[f.key]} onChange={(_, v) => set(f.key, v)} sx={switchSx} />
+                  </Box>
+                </Grid>
+              ))}
+            </Grid>
+          </GlassCard>
         </Grid>
       </Grid>
+
+      <Snackbar open={toast.open} autoHideDuration={2500} onClose={() => setToast({ ...toast, open: false })} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
+        <Alert severity={toast.sev} sx={{ fontFamily: FF }}>{toast.msg}</Alert>
+      </Snackbar>
     </Box>
   )
 }

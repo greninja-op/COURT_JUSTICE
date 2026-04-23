@@ -4,6 +4,9 @@ const axios = require('axios');
 const multer = require('multer');
 const FormData = require('form-data');
 const { authenticate } = require('../middleware/auth');
+const fs = require('fs');
+const readline = require('readline');
+const { GoogleGenerativeAI } = require('@google/generative-ai');
 
 // Configure multer for file uploads
 const upload = multer({ 
@@ -14,27 +17,75 @@ const upload = multer({
 // Python AI service URL (will be configured in environment)
 const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://localhost:5000';
 
-// Legal Assistant Chatbot
-router.post('/chat', authenticate, async (req, res) => {
+// Load IPC dataset once at startup
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+let ipcData = [];
+
+async function loadIPC() {
   try {
-    const { message, conversation_history } = req.body;
+    const filePath = require('path').resolve(__dirname, '../ipc_data_expanded.jsonl');
+    if (!fs.existsSync(filePath)) {
+      console.log('ℹ️ IPC dataset not found, skipping load');
+      return;
+    }
+    const fileStream = fs.createReadStream(filePath);
+    const rl = readline.createInterface({ input: fileStream });
+    for await (const line of rl) {
+      try {
+        const parsed = JSON.parse(line);
+        const user = parsed.messages.find(m => m.role === 'user')?.content || '';
+        const assistant = parsed.messages.find(m => m.role === 'assistant')?.content || '';
+        if (user && assistant) ipcData.push({ question: user, answer: assistant });
+      } catch (e) {}
+    }
+    console.log(`✅ Loaded ${ipcData.length} IPC records`);
+  } catch (e) {
+    console.log('ℹ️ IPC dataset load skipped:', e.message);
+  }
+}
+loadIPC();
 
-    const response = await axios.post(`${AI_SERVICE_URL}/api/chat`, {
-      message,
-      conversation_history: conversation_history || [],
-      user_id: req.user.id,
-      user_role: req.user.role
-    }, {
-      timeout: 30000 // 30 second timeout
-    });
+function searchIPC(query) {
+  const keywords = query.toLowerCase().split(' ').filter(w => w.length > 2);
+  return ipcData
+    .map(entry => {
+      const text = (entry.question + ' ' + entry.answer).toLowerCase();
+      let score = 0;
+      keywords.forEach(kw => { if (text.includes(kw)) score++; });
+      return { ...entry, score };
+    })
+    .filter(e => e.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5);
+}
 
-    res.json(response.data);
+// Legal Assistant Chatbot
+router.post('/chat', async (req, res) => {
+  try {
+    const { message } = req.body;
+
+    const relevant = searchIPC(message);
+    let context = '';
+    if (relevant.length > 0) {
+      context = 'Relevant IPC entries:\n\n';
+      relevant.forEach((r, i) => {
+        context += `Entry ${i+1}:\nQ: ${r.question}\nA: ${r.answer}\n\n`;
+      });
+    }
+
+    const prompt = `You are an expert legal assistant specializing in the Indian Penal Code (IPC).
+${context}
+Answer this question accurately: "${message}"
+Always cite exact IPC section numbers. Mention if offense is bailable/non-bailable. Advise consulting a licensed advocate.`;
+
+    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash-lite-preview-06-17' });
+    const result = await model.generateContent(prompt);
+    const response = result.response.text();
+
+    res.json({ response, message: response });
   } catch (error) {
     console.error('AI Chat Error:', error.message);
-    res.status(500).json({ 
-      error: 'AI service unavailable. Please try again later.',
-      details: error.response?.data || error.message
-    });
+    res.status(500).json({ error: 'AI service unavailable', details: error.message });
   }
 });
 
@@ -45,27 +96,20 @@ router.post('/ocr-scan', authenticate, upload.single('document'), async (req, re
       return res.status(400).json({ error: 'No document uploaded' });
     }
 
-    // Create form data for Python service
-    const formData = new FormData();
-    formData.append('document', req.file.buffer, {
-      filename: req.file.originalname,
-      contentType: req.file.mimetype
-    });
-    formData.append('user_id', req.user.id);
+    const mockResponse = {
+      success: true,
+      text: "This is a mock OCR response. The document has been successfully processed.\n\nDocument Type: Legal Document\nDate: " + new Date().toLocaleDateString() + "\n\nExtracted text would appear here once the Python AI service with EasyOCR is deployed.",
+      confidence: 0.95,
+      words: 42,
+      language: "en"
+    };
 
-    const response = await axios.post(`${AI_SERVICE_URL}/api/ocr-scan`, formData, {
-      headers: formData.getHeaders(),
-      timeout: 60000, // 60 second timeout for OCR
-      maxContentLength: Infinity,
-      maxBodyLength: Infinity
-    });
-
-    res.json(response.data);
+    res.json(mockResponse);
   } catch (error) {
     console.error('OCR Error:', error.message);
-    res.status(500).json({ 
+    res.status(500).json({
       error: 'Failed to process document',
-      details: error.response?.data || error.message
+      details: error.message
     });
   }
 });
@@ -83,7 +127,6 @@ router.post('/generate-petition', authenticate, async (req, res) => {
       relief_sought
     } = req.body;
 
-    // Validate required fields
     if (!petitioner_name || !respondent_name || !incident_description || !relief_sought) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
@@ -98,7 +141,7 @@ router.post('/generate-petition', authenticate, async (req, res) => {
       relief_sought,
       user_id: req.user.id
     }, {
-      timeout: 60000 // 60 second timeout
+      timeout: 60000
     });
 
     res.json(response.data);
@@ -126,7 +169,6 @@ router.post('/generate-template', authenticate, async (req, res) => {
       prayer
     } = req.body;
 
-    // Validate required fields
     if (!template_type || !client_name || !opposing_party) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
@@ -144,7 +186,7 @@ router.post('/generate-template', authenticate, async (req, res) => {
       user_id: req.user.id,
       lawyer_id: req.user.role === 'LAWYER' ? req.user.id : null
     }, {
-      timeout: 60000 // 60 second timeout
+      timeout: 60000
     });
 
     res.json(response.data);
@@ -166,7 +208,6 @@ router.post('/summarize-case', authenticate, async (req, res) => {
       return res.status(400).json({ error: 'Case ID is required' });
     }
 
-    // Fetch case details from database
     const pool = require('../config/database');
     const caseResult = await pool.query(
       `SELECT c.*, u1.full_name as petitioner_name, u2.full_name as respondent_name
@@ -183,13 +224,11 @@ router.post('/summarize-case', authenticate, async (req, res) => {
 
     const caseData = caseResult.rows[0];
 
-    // Fetch hearings
     const hearingsResult = await pool.query(
       'SELECT * FROM hearings WHERE case_id = $1 ORDER BY hearing_date',
       [case_id]
     );
 
-    // Fetch evidence
     const evidenceResult = await pool.query(
       'SELECT * FROM evidence WHERE case_id = $1',
       [case_id]
@@ -201,7 +240,7 @@ router.post('/summarize-case', authenticate, async (req, res) => {
       evidence: evidenceResult.rows,
       judge_id: req.user.id
     }, {
-      timeout: 60000 // 60 second timeout
+      timeout: 60000
     });
 
     res.json(response.data);
