@@ -1,4 +1,4 @@
-# Project CivicEye - Judicial Management System
+# Project LEXINODE - Judicial Management System
 
 A decentralized, microservices-based court management system built with 100% open-source technologies.
 
